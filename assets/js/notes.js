@@ -100,7 +100,7 @@ export function chatView(host, S, tools = '') {
 
 // 휴대폰 알림: 십자 빛 아이콘, 보낸 사람, 한 줄
 const mini = (m) => `<span class="n-mini"><span class="n-face">${STAR('')}</span><span><b>MESSAGE</b><time>${esc(m.time || 'now')}</time>${line(m.from, 38, 'n-name')}${line(m.text, 82, 'n-text')}</span></span>`;
-const card = (m) => `<span class="n-head"><i>↘</i><b>MESSAGE</b><time>${esc(m.time || hkTime())}</time></span>${line(m.from, 40, 'n-name')}${m.text ? `<span class="n-text">${esc(m.text)}</span>` : bar(92, 'n-text') + bar(66, 'n-text')}${m.sub ? `<span class="n-sub">${esc(m.sub)}</span>` : m.text ? '' : bar(78, 'n-sub')}`;
+const card = (m) => `<span class="n-head"><i>↘</i><b>MESSAGE</b><time>${esc(m.time || hkTime())}</time></span>${line(m.from, 40, 'n-name')}${m.text ? `<span class="n-text">${esc(m.text)}</span>` : bar(92, 'n-text') + bar(66, 'n-text')}${m.sub ? `<span class="n-sub">(${esc(m.sub)})</span>` : m.text ? '' : bar(78, 'n-sub')}`;
 const BLANK = [{}, {}, {}];
 
 export function createNotes(el) {

@@ -37,8 +37,10 @@ const face = (g) => g.ellipse(16.4, 0, 2.6, 5.9, 0, 0, TAU); // 병목 쪽 끝: 
 const lip = (g) => { g.moveTo(14.5, -6.1); g.bezierCurveTo(17.5, -8.4, 21.4, -7.8, 21.8, -4.6); g.bezierCurveTo(22, -2.4, 20.4, -1.2, 19.4, -2.2); g.bezierCurveTo(20.6, -3.2, 20.4, -5.6, 18.4, -5.8); g.closePath(); }; // 겉장 끝이 들려 바깥으로 말린 자리
 const edge = (g) => { g.moveTo(-18.2, 4.2); g.bezierCurveTo(-8, 2.6, 3, -2.4, 14.5, -6.1); }; // 겉장 끝자락: 비스듬히 감겨 올라간다
 const band = (g, y0, y1, stops) => { const s = g.createLinearGradient(0, y0, 0, y1); for (const [o, c] of stops) s.addColorStop(o, c); return s; };
-// tint: 세븐의 병. 검은 유리에 코르크, 속의 편지가 희미하게 비친다
-export function drawBottle(c, w, sealed, flip = false, tint = false) {
+// look: 처음부터 떠 있던 병의 모양. 'seven'은 세븐의 병(검은 유리에 코르크, 속의 편지가 희미하게 비친다),
+// 'frost'는 린다이위의 병(잿빛 간유리라 편지는 흐릿하게만 비치고, 병목에 끈을 두 번 감아 묶었다. 굵은 먹선 밖에 흰 테)
+export function drawBottle(c, w, sealed, flip = false, look = '') {
+  const tint = look === 'seven', frost = look === 'frost';
   w = Math.max(8, w); const u = w / 100, dpr = Math.min(2, devicePixelRatio || 1);
   c.width = Math.max(2, Math.round(w * dpr)); c.height = Math.max(2, Math.round(w * 0.4 * dpr));
   const unit = (g) => g.setTransform(flip ? -dpr * u : dpr * u, 0, 0, dpr * u, flip ? c.width : 0, 0);
@@ -49,6 +51,7 @@ export function drawBottle(c, w, sealed, flip = false, tint = false) {
   g.beginPath(); glass(g);
   g.fillStyle = band(g, 8.5, 31.5, sealed || tint
     ? [[0, '#3c4143'], [0.13, '#666c6e'], [0.21, '#9ba0a2'], [0.31, '#474d50'], [0.78, '#2c3133'], [1, '#1c2022']]
+    : frost ? [[0, '#6f7577'], [0.12, '#9aa0a2'], [0.22, '#c4c8c9'], [0.32, '#858b8d'], [0.78, '#70767a'], [1, '#565c5f']]
     : [[0, '#a3a8aa'], [0.08, '#dcdfdf'], [0.17, '#fbfbfb'], [0.28, '#eceeed'], [0.62, '#e4e6e6'], [0.86, '#c9cdce'], [0.95, '#a6abad'], [1, '#868c8f']]);
   g.fill();
   // 유리 두께: 테두리 안쪽과 두꺼운 바닥이 어둡게 비친다
@@ -60,6 +63,7 @@ export function drawBottle(c, w, sealed, flip = false, tint = false) {
   // 편지
   g.save(); atRoll(g); g.beginPath(); roll(g);
   if (sealed || tint) { g.globalAlpha = sealed ? 0.2 : 0.55; g.fillStyle = '#c9cdce'; g.fill(); g.globalAlpha = 1; }
+  else if (frost) { if ('filter' in g) g.filter = `blur(${(1.8 * u * dpr).toFixed(2)}px)`; g.fillStyle = 'rgba(214,218,219,.55)'; g.fill(); g.filter = 'none'; }
   else {
     g.fillStyle = band(g, -6.4, 6.4, [[0, '#bdb8ae'], [0.15, '#e0dcd3'], [0.45, '#d1cdc4'], [0.8, '#aca89f'], [1, '#8c8881']]); g.fill();
     g.save(); g.clip(); const R = rng(41);
@@ -96,7 +100,7 @@ export function drawBottle(c, w, sealed, flip = false, tint = false) {
   x.beginPath(); x.moveTo(9, 11.6); x.lineTo(49, 11.6); x.moveTo(55, 11.2); x.quadraticCurveTo(61, 12.4, 65, 15.4); x.moveTo(72.5, 17.4); x.lineTo(85.6, 17.4); x.stroke();
   x.lineWidth = L(Math.max(0.7, w / 120)); x.beginPath(); x.moveTo(6.2, 13.4); x.lineTo(6.2, 20); x.moveTo(14, 28.6); x.lineTo(42, 28.6); x.stroke(); x.globalAlpha = 1;
   x.strokeStyle = INK;
-  if (!sealed && !tint) {
+  if (!sealed && !tint && !frost) {
     x.save(); atRoll(x);
     x.lineWidth = L(lw * 0.6); x.beginPath(); roll(x); x.stroke();
     x.lineWidth = L(lw * 0.5); x.beginPath(); edge(x); x.stroke();
@@ -105,12 +109,22 @@ export function drawBottle(c, w, sealed, flip = false, tint = false) {
     x.fillStyle = '#ece9e2'; x.lineWidth = L(lw * 0.6); x.beginPath(); lip(x); x.fill(); x.stroke();
     x.restore(); unit(x);
   }
-  if (tint) { x.strokeStyle = PALE; x.lineWidth = L(lw * 2.8); x.beginPath(); glass(x); x.stroke(); x.beginPath(); cork(x); x.stroke(); x.strokeStyle = INK; }
-  x.lineWidth = L(lw); x.beginPath(); glass(x); x.stroke();
+  // 처음부터 떠 있던 병(세븐·린다이위)은 흰 테를 둘러 다른 병과 가른다
+  if (tint || frost) { x.strokeStyle = PALE; x.lineWidth = L(lw * (frost ? 3.4 : 2.8)); x.beginPath(); glass(x); x.stroke(); x.beginPath(); cork(x); x.stroke(); x.strokeStyle = INK; }
+  if (frost) twine(x, L, lw);
+  x.lineWidth = L(frost ? lw * 1.7 : lw); x.beginPath(); glass(x); x.stroke();
   x.lineWidth = L(lw * 0.6); x.globalAlpha = 0.75; x.beginPath(); x.moveTo(84.2, 15.6); x.lineTo(84.2, 24.4); x.moveTo(85.8, 15.6); x.lineTo(85.8, 24.4); x.stroke(); x.globalAlpha = 1;
   x.lineWidth = L(lw * 0.8); x.beginPath(); sealed ? wax(x) : cork(x); x.stroke();
   if (sealed) { x.strokeStyle = PALE; x.lineWidth = L(Math.max(0.8, w / 90)); x.beginPath(); x.moveTo(90, 13.6); x.quadraticCurveTo(95, 12, 97.6, 14.8); x.stroke(); }
   x.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+// 병목에 두 번 감아 묶은 끈과 늘어진 두 끝. 어두운 바다 위에서도 보이게 흰 테를 먼저 두른다
+function twine(x, L, lw) {
+  const path = () => { x.beginPath(); x.moveTo(75.6, 15); x.lineTo(76.8, 25); x.moveTo(78.2, 15); x.lineTo(79.4, 25); x.moveTo(78.2, 25.2); x.bezierCurveTo(77.2, 28.4, 74.6, 29.4, 73.4, 33.4); x.moveTo(78.8, 25.2); x.bezierCurveTo(80.4, 28.6, 83.6, 29, 83, 32.2); x.quadraticCurveTo(82.6, 34, 81.2, 33.4); };
+  x.save(); x.strokeStyle = PALE; x.lineWidth = L(lw * 2.4); path(); x.stroke();
+  x.strokeStyle = INK; x.lineWidth = L(lw * 0.8); path(); x.stroke();
+  x.fillStyle = INK; x.beginPath(); x.ellipse(78.4, 25.4, 1.5, 1.1, 0, 0, TAU); x.fill(); x.restore();
 }
 
 /* ── 바다 그림 ── */
@@ -214,24 +228,27 @@ function sea(cfg) {
 
 /* ── 화면 ── */
 const day = (s) => { const d = new Date(s); return isNaN(d) ? '' : `${d.getFullYear()}. ${String(d.getMonth() + 1).padStart(2, '0')}. ${String(d.getDate()).padStart(2, '0')}`; };
+const paren = (s) => (/^\(.*\)$/s.test(s.trim()) ? s.trim() : `(${s.trim()})`); // 번역은 늘 괄호 안에
 const label = (b) => `${b.name}의 병${b.secret ? ', 봉인됨' : ''}${b.created_at ? `, ${day(b.created_at)}` : ''}`;
 
 export function mountBottle(root, cfg, words) {
   const box = $('.sea', root), art = $('canvas', box), lay = $('.sea-b', box), count = $('.sea-n', root), note = $('.sea-note', box);
   const form = $('#letter', root), msg = $('.lt-msg', form), go = $('.lt-go', form), left = $('.lt-left', root), dlg = $('.found', root);
   const api = sea(cfg), bottles = [];
-  // 처음부터 떠 있던 병: 세븐이 던진 편지(이름은 익명). 글은 site.json의 words.bottle.first
-  const first = words.first?.lines?.length ? { id: -7, first: true, name: words.first.name || '익명', lines: words.first.lines } : null;
+  // 처음부터 떠 있던 병 둘: 세븐이 던진 편지(검은 병)와 린다이위의 편지(잿빛 병, 왼쪽). 이름은 둘 다 익명
+  // 글은 site.json의 words.bottle.first, words.bottle.second. lang은 원문 한자의 언어(없으면 광둥어)
+  const kept = [['first', -7, 'seven', [0.64, 0.2]], ['second', -8, 'frost', [0.27, 0.3]]]
+    .map(([k, id, look, at]) => { const v = words[k]; return v?.lines?.length ? { id, first: true, look, at, name: v.name || '익명', lang: v.lang || 'zh-Hant-HK', lines: v.lines } : null; }).filter(Boolean);
   const say = (s) => { note.hidden = false; note.innerHTML = `<span>${esc(s)}</span>`; };
   // 병은 보이는 크기 그대로 다시 찍는다(창 크기가 바뀌거나, 던진 병이 먼바다로 떠밀려 작아진 뒤)
-  const ink = (el) => { const w = el.getBoundingClientRect().width; if (!w || Math.abs(w - (el._w || 0)) < 0.5) return; el._w = w; drawBottle(el.firstChild, w, !!el._b.secret, el._flip, !!el._b.first); };
+  const ink = (el) => { const w = el.getBoundingClientRect().width; if (!w || Math.abs(w - (el._w || 0)) < 0.5) return; el._w = w; drawBottle(el.firstChild, w, !!el._b.secret, el._flip, el._b.look || ''); };
   const paint = () => { if (!box.isConnected) return; scene(art, words); lay.querySelectorAll('.btl').forEach(ink); };
   paint(); document.fonts?.ready.then(paint);
   const ro = new ResizeObserver(() => paint()); ro.observe(box);
   const place = (el, p) => { el.style.setProperty('--x', `${(p.x * 100).toFixed(2)}%`); el.style.setProperty('--y', `${(p.y * 100).toFixed(2)}%`); el.style.setProperty('--s', p.s.toFixed(3)); el.style.zIndex = String(Math.round(p.y * 1000)); };
   const float = (b, p, extra = '') => {
     const R = rng(b.id * 7919 + 13), el = document.createElement('button');
-    el.type = 'button'; el.className = `btl${b.secret ? ' sealed' : ''}${b.first ? ' first' : ''}${extra}`; el.setAttribute('aria-label', label(b));
+    el.type = 'button'; el.className = `btl${b.secret ? ' sealed' : ''}${b.first ? ` first ${b.look}` : ''}${extra}`; el.setAttribute('aria-label', label(b));
     el.style.setProperty('--d', `${(-R() * 7).toFixed(2)}s`); el.style.setProperty('--t', `${(5.5 + R() * 3).toFixed(2)}s`);
     el._flip = !extra && R() < 0.5; el.innerHTML = '<canvas aria-hidden="true"></canvas>'; el._b = b; place(el, p); lay.append(el); ink(el);
     el.addEventListener('transitionend', (e) => { if (e.propertyName === 'width') ink(el); });
@@ -241,7 +258,7 @@ export function mountBottle(root, cfg, words) {
     lay.textContent = ''; bottles.length = 0;
     // 병끼리 겹치지 않게: 병마다 자리 몇 군데를 뽑아 이미 놓인 병과 가장 먼 곳에 띄운다(병 번호로 정해져 늘 같은 자리)
     const r = box.getBoundingClientRect(), bw = (lay.offsetWidth < 1 ? 0.1 : innerWidth < 900 ? 0.16 : 0.1), bh = bw * 0.4 * (r.width / Math.max(1, r.height)), put = [];
-    if (first) { const p = spot(0.64, 0.2); put.push(p); bottles.push(first); float(first, p); }
+    for (const k of kept) { const p = spot(...k.at); put.push(p); bottles.push(k); float(k, p); }
     list.forEach((b) => {
       const R = rng(b.id * 7919 + 13); let best = null, far = -1;
       for (let n = 0; n < 14; n++) {
@@ -261,11 +278,11 @@ export function mountBottle(root, cfg, words) {
   // 병 줍기
   lay.addEventListener('click', (e) => {
     const el = e.target.closest('.btl'); if (!el) return; const b = el._b;
-    dlg.classList.toggle('first', !!b.first);
+    dlg.classList.toggle('first', !!b.first); dlg.classList.toggle('frost', b.look === 'frost');
     $('.fd-n', dlg).textContent = b.name; $('.fd-n', dlg).hidden = !!b.first; $('.fd-d', dlg).textContent = b.first ? '' : day(b.created_at);
     const body = $('.fd-b', dlg); body.classList.toggle('sealed', !!b.secret);
-    // 세븐의 편지: 원문 한 단락, 그 아래 번역
-    if (b.first) body.innerHTML = b.lines.map(([o, t]) => `<p class="fd-o" lang="${/[\u3400-\u9fff]/.test(o) ? 'zh-Hant-HK' : 'en'}">${esc(o)}</p>${t ? `<p class="fd-t">${esc(t)}</p>` : ''}`).join('');
+    // 처음부터 떠 있던 편지: 원문 한 단락, 그 아래 (번역)
+    if (b.first) body.innerHTML = b.lines.map(([o, t]) => `<p class="fd-o" lang="${/[\u3400-\u9fff]/.test(o) ? b.lang : 'en'}">${esc(o)}</p>${t ? `<p class="fd-t">${esc(paren(t))}</p>` : ''}`).join('');
     else body.textContent = b.secret ? '봉인된 병이에요. 주인만 열어 볼 수 있어요.' : b.body || '';
     dlg.showModal(); dlg.scrollTop = 0; dlg._from = el;
   });

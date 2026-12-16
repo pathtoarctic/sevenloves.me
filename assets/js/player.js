@@ -62,7 +62,7 @@ export function createPlayer(el, tracks) {
       if (yt) yt.loadVideoById(id);
       else await new Promise((ok) => {
         yt = new Y.Player('yt', { host: 'https://www.youtube-nocookie.com', videoId: id, playerVars: { playsinline: 1, rel: 0 },
-          events: { onReady: () => { yt.setVolume(vol * 100); ok(); }, onStateChange: (e) => { if (!isYt()) return; if (e.data === 0) go(i + 1); else if (e.data === 1 || e.data === 2) { playing = e.data === 1; draw(); } }, onError: () => skip() } });
+          events: { onReady: () => { yt.setVolume(vol * 100); ok(); }, onStateChange: (e) => { if (!isYt()) return; if (e.data === 0) go(i + 1); else if (e.data === 1 || e.data === 2) { playing = e.data === 1; draw(); if (playing) disarm(); } }, onError: () => skip() } });
       });
     } else {
       yt?.stopVideo?.();
@@ -82,7 +82,7 @@ export function createPlayer(el, tracks) {
     playing = false; if (++fails >= tracks.length) { fails = 0; $('.p-now b', el).textContent = '지금 틀 수 없어요'; play.innerHTML = I.play; return; }
     go(i + 1);
   }
-  audio.addEventListener('play', () => { playing = true; fails = 0; draw(); });
+  audio.addEventListener('play', () => { playing = true; fails = 0; draw(); disarm(); });
   audio.addEventListener('pause', () => { if (!isYt()) { playing = false; draw(); } });
   audio.addEventListener('ended', () => go(i + 1));
   audio.addEventListener('timeupdate', () => { if (!isYt()) progress(audio.currentTime, audio.duration); });
@@ -99,7 +99,7 @@ export function createPlayer(el, tracks) {
     else if (Number.isFinite(audio.duration)) audio.currentTime = p * audio.duration;
     else { seek.value = 0; el.style.setProperty('--p', 0); }
   });
-  $('.p-vol input', el).addEventListener('input', (e) => { vol = e.target.value / 100; audio.volume = vol; yt?.setVolume?.(vol * 100); e.target.style.setProperty('--v', vol); save(); });
+  $('.p-vol input', el).addEventListener('input', (e) => { vol = e.target.value / 100; audio.volume = vol; yt?.setVolume?.(vol * 100); e.target.style.setProperty('--v', vol); save(); document.dispatchEvent(new CustomEvent('gf-volume', { detail: vol })); });
   $('.p-vol input', el).style.setProperty('--v', vol);
   function toggle(on) { menu.hidden = !on; listBtn.setAttribute('aria-expanded', on); }
   listBtn.onclick = () => toggle(menu.hidden);
@@ -108,4 +108,11 @@ export function createPlayer(el, tracks) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { toggle(false); listBtn.focus(); } });
   if ('mediaSession' in navigator) { const m = navigator.mediaSession; m.setActionHandler('previoustrack', () => go(i - 1)); m.setActionHandler('nexttrack', () => go(i + 1)); }
   draw();
+  // 들어오자마자 튼다. 브라우저가 소리를 막으면 처음 누르거나(손을 뗄 때) 키를 칠 때 튼다. 한 번 나오면 그만 듣는다
+  // 재생 단추나 곡 목록을 누른 거면 그쪽이 알아서 한다
+  arm(() => { if (!playing) start(); }); start();
 }
+const EV = ['pointerup', 'touchend', 'click', 'keydown'];
+let wake = null;
+function arm(fn) { wake = (e) => { if (!e.target.closest?.('.p-play,.p-menu,.p-seek')) fn(); }; EV.forEach((t) => document.addEventListener(t, wake, true)); }
+function disarm() { if (wake) EV.forEach((t) => document.removeEventListener(t, wake, true)); wake = null; }

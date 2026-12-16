@@ -3,7 +3,7 @@ import { ytId } from './player.js';
 import { Repo } from './github.js';
 
 const app = $('#app'), toastEl = $('#toast'), dlg = $('#connect');
-const TABS = { write: '쓰기', posts: '글 목록', about: '소개', banners: '배너', guest: '방명록', tracks: '노래', messages: '메시지' };
+const TABS = { write: '쓰기', posts: '글 목록', about: '소개', gallery: '갤러리', banners: '배너', guest: '방명록', tracks: '노래', messages: '메시지' };
 const DRAFT = 'gf-draft', LINK = 'gf-link';
 let site, posts, tab = 'write', repo = null, busy = false;
 const pending = {}; // 설정에서 고른 파일: 경로 → base64
@@ -420,6 +420,7 @@ async function del(slug) {
 /* ── 설정 ── */
 const SETS = {
   banners: { key: 'banners', h: '배너', add: '배너 더하기', row: () => ({ title: '', url: '', image: '' }), f: [['title', '홈 이름 (번호 옆에 나와요)'], ['url', '주소', 'https://'], ['image', '이미지 (없으면 글자만)', '', 'image/*']] },
+  gallery: { key: 'gallery', h: '갤러리', add: '그림 더하기', row: () => ({ image: '', title: '' }), f: [['image', '그림', '', 'image/*'], ['title', '그림 이름 (화면에는 안 나오고 화면 읽기에만 써요)']] },
   tracks: { key: 'tracks', h: '노래', add: '노래 더하기', row: () => ({ title: '', artist: '', url: '' }), f: [['title', '제목'], ['artist', '가수'], ['url', '유튜브 주소나 음악 파일', 'https://', 'audio/*']] },
 };
 const field = (o, i, [k, t, ph, file]) => typeof ph === 'object' ? `<label class="pick">${t}<select data-i="${i}" data-k="${k}">${Object.entries(ph).map(([v, n]) => `<option value="${v}" ${o[k] === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : `<label>${t}<span class="in"><input data-i="${i}" data-k="${k}" value="${esc(o[k])}" placeholder="${ph || ''}" autocomplete="off">${file ? `<button type="button" data-up="${i}.${k}" data-accept="${file}">파일</button>` : ''}</span></label>`;
@@ -448,12 +449,13 @@ async function saveSet() {
   if (!repo) { openConnect(); return; }
   if (tab === 'tracks') site.tracks = site.tracks.filter((t) => t.url.trim()).map((t) => ({ ...t, title: t.title.trim() || '제목 없음' }));
   if (tab === 'banners') site.banners = site.banners.filter((b) => b.title.trim() || b.image);
+  if (tab === 'gallery') site.gallery = (site.gallery || []).filter((g) => g.image);
   const mine = site, used = JSON.stringify(mine);
   const files = Object.entries(pending).filter(([p]) => used.includes(p)).map(([path, base64]) => ({ path, base64 }));
   // 다른 기기에서 고친 다른 항목을 덮지 않도록, 지금 화면의 항목만 바꿔 넣는다
   let latest;
   try { latest = JSON.parse(await repo.read('content/site.json')); } catch (e) { toast(e.message, true); return; }
-  const keys = { about: ['about', 'name', 'nameKo'], banners: ['banners', 'myBanner'], guest: ['guestbook'], tracks: ['tracks'] }[tab];
+  const keys = { about: ['about', 'name', 'nameKo'], gallery: ['gallery'], banners: ['banners', 'myBanner'], guest: ['guestbook'], tracks: ['tracks'] }[tab];
   for (const k of keys) latest[k] = mine[k];
   // 소개 탭은 포스터 글 가운데 이 화면에서 고치는 것만 바꿔 넣는다
   if (tab === 'about') { const lp = ((latest.words ||= {}).poster ||= {}), mp = mine.words?.poster || {}; for (const k of ['cols', 'notes', 'fill']) if (mp[k] !== undefined) lp[k] = mp[k]; }
@@ -468,14 +470,18 @@ function upload(spec, accept) {
     const f = inp.files[0]; if (!f) return;
     if (f.size > 40e6) { toast('40MB보다 큰 파일은 올릴 수 없어요.', true); return; }
     const isImg = f.type.startsWith('image/');
-    const u = isImg ? await shrink(f, 1400) : await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
+    const u = isImg ? await shrink(f, tab === 'gallery' ? 2000 : 1400) : await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
     const ext = u.startsWith('data:image/webp') ? 'webp' : (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
     const path = `media/${isImg ? 'img' : 'music'}/${Date.now().toString(36)}.${ext}`;
     pending[path] = u.split(',')[1];
     const [a, k] = spec.split('.');
     if (a === 'about') site.about[k] = path;
     else if (a === 'my') (site.myBanner ||= {})[k] = path;
-    else { const o = curList()[+a]; o[k] = path; if (!isImg && !o.title) o.title = f.name.replace(/\.[^.]+$/, ''); }
+    else {
+      const o = curList()[+a]; o[k] = path; if (!isImg && !o.title) o.title = f.name.replace(/\.[^.]+$/, '');
+      // 갤러리 그림은 크기를 적어 둔다(홈에서 그림이 오기 전에 줄 높이를 맞춘다)
+      if (isImg && tab === 'gallery') { const im = new Image(); im.src = u; try { await im.decode(); o.w = im.naturalWidth; o.h = im.naturalHeight; } catch { delete o.w; delete o.h; } }
+    }
     draw(); toast(`${f.name}을 골랐어요. ‘저장하기’를 눌러야 올라가요.`);
   };
   inp.click();
@@ -587,7 +593,7 @@ document.addEventListener('input', (e) => {
   else if (d.my) (site.myBanner ||= {})[d.my] = t.value;
   else if (d.g) (site.guestbook ||= {})[d.g] = t.value.trim();
   else if (d.w) { const p = d.w.split('.'); let o = site.words.poster; for (const k of p.slice(0, -1)) o = o[k] ||= {}; o[p.at(-1)] = t.value; }
-  else if (d.k) curList()[+d.i][d.k] = t.value;
+  else if (d.k) { const o = curList()[+d.i]; o[d.k] = t.value; if (tab === 'gallery' && d.k === 'image') { delete o.w; delete o.h; } } // 손으로 고친 그림은 크기를 홈에서 다시 잰다
 });
 document.addEventListener('submit', (e) => { if (e.target.id === 'form') { e.preventDefault(); publish(); } else if (e.target.id === 'seain') { e.preventDefault(); seaIn(e.target); } });
 document.addEventListener('change', (e) => { if (e.target.id === 'pick') { const l = [...e.target.files]; e.target.value = ''; addImages(l); } });

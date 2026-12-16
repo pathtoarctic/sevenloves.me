@@ -9,6 +9,7 @@
 .term button{color:inherit;border-radius:0;transition:transform .12s,background-color .15s,border-color .15s,color .15s}
 .term button:not(:disabled):active{transform:scale(.96)}
 .term :focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+t-ko:not(:empty)::before{content:"("}t-ko:not(:empty)::after{content:")"} /* 번역은 늘 괄호 안에 */
 t-ko{display:block;margin-top:4px;font:500 10.5px/1.4 var(--sans);letter-spacing:0;text-transform:none;color:color-mix(in srgb,currentColor 62%,transparent)}
 /* 몸체: 네 모서리를 깎고, 위아래로 가는 줄을 둘렀다 */
 .t-case{position:relative;display:flex;flex-direction:column;height:100%;padding:6px 9px 8px;background:linear-gradient(160deg,#2e3133,#121415 55%,#0d0f10);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.05)}

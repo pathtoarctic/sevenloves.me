@@ -1,6 +1,7 @@
 import { $, $$, esc, dots, store, safeUrl, renderPost } from './util.js';
 import { plan, paintStreet, clamp } from './street.js';
 import { portrait, FISH, setInk } from './fish.js';
+import { createRain } from './rain.js';
 import { Water } from './water.js';
 import { createShot, SHOT_PAD } from './shot.js';
 import { createPlayer } from './player.js';
@@ -15,7 +16,7 @@ const STREET_NIGHT = '#e3e6e5'; // 밤의 건물과 전봇대: 하얗게
 const COATS = { ink: 0, cap: 1, spot: 2, back: 3 };
 const view = $('#view'), street = $('#street');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const NAV = [['log', '로그', '網誌'], ['about', '소개', '關於'], ['banner', '배너', '友站'], ['bottle', '방명록', '漂流瓶']];
+const NAV = [['log', '로그', '網誌'], ['about', '소개', '關於'], ['gallery', '갤러리', '畫廊'], ['banner', '배너', '友站'], ['bottle', '방명록', '漂流瓶']];
 let sheet, site, posts, water, shots = [], route = { name: 'home' }, G = {}, filter = { cat: '', q: '' };
 
 /* ── 조각들 ───────────────────────────── */
@@ -32,10 +33,13 @@ const words = () => site.words || {};
 // 홍콩 글꼴은 쉼표와 마침표를 칸 가운데에 찍는다. 그 두 글자만 왼쪽 아래에 찍는 글꼴에서 가져온다
 const FACES = [['Noto Serif HK', 900], ['Noto Serif HK', 500], ['Noto Sans HK', 300], ['Noto Sans HK', 400], ['Noto Sans HK', 700], ['Noto Sans HK', 900], ['Noto Serif SC', 500, '，。、'], ['Noto Sans SC', 300, '，。、'], ['Noto Sans SC', 400, '，。、'], ['Noto Sans SC', 700, '，。、']];
 function handFonts() {
-  const t = encodeURIComponent([...new Set(JSON.stringify(words()) + site.name + NAV.map((n) => n[2]).join('') + '（）(一二三四五六七八九十〇)百千零第日＊*，。？本舖街坊空位旺角通菜電燈柱·夜晝')].filter((c) => !/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(c)).join(''));
+  // 두 번째 병의 편지는 간체 중국어라 그 글자는 Noto Serif SC 하나로만 받는다(홍콩 글꼴 여섯 벌에 싣지 않는다)
+  const W = words(), hans = W.bottle?.second, keep = hans ? { ...W, bottle: { ...W.bottle, second: undefined } } : W;
+  const t = encodeURIComponent([...new Set(JSON.stringify(keep) + site.name + NAV.map((n) => n[2]).join('') + '（）(一二三四五六七八九十〇)百千零第日＊*，。？本舖街坊空位旺角通菜電燈柱·夜晝雨收藏')].filter((c) => !/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(c)).join(''));
   const nm = encodeURIComponent([...new Set((site.about?.name || '') + 'Lucky Strike')].join(''));
   const s = document.createElement('link'); s.rel = 'stylesheet'; s.href = `https://fonts.googleapis.com/css2?family=Great+Vibes&text=${nm}&display=swap`; document.head.append(s);
   for (const [f, w, only] of FACES) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${f.replace(/ /g, '+')}:wght@${w}&text=${only ? encodeURIComponent(only) : t}&display=swap`; document.head.append(l); }
+  if (hans) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500&text=${encodeURIComponent([...new Set(JSON.stringify(hans.lines.map((x) => x[0])) + '，。、：——‘’')].filter((c) => /[^\x00-\x7f]/.test(c)).join(''))}&display=swap`; document.head.append(l); }
 }
 // 흩어진 글자: 한 자씩 자리를 달리해 비스듬히 흘러내린다
 const DRIFT = [[0, 0], [78, -5], [158, 12], [214, 3], [226, 46], [308, 70], [338, 100], [386, 104], [470, 118], [502, 143], [566, 178], [618, 170], [676, 204], [730, 198]];
@@ -57,7 +61,7 @@ const V = {
         <p class="para">${w.para ? `<b>金魚</b>${esc(w.para)}` : ''}</p></div>
       <canvas class="shot left" aria-hidden="true"></canvas><button class="see left" type="button" data-who="7" aria-haspopup="dialog" aria-label="7 프로필 열기"></button><canvas class="shot right" aria-hidden="true"></canvas><button class="see right" type="button" data-who="clover" aria-haspopup="dialog" aria-label="Clover 프로필 열기"></button>
       <button type="button" class="beacon" aria-haspopup="dialog" aria-label="Clover의 단말기 열기">${STAR('')}</button>
-      <nav class="words" aria-label="메뉴">${NAV.map(([h, ko, zh], i) => `<a href="#/${h}"><span class="no" aria-hidden="true">(${'一二三四'[i]})</span><span class="zh" lang="zh-Hant" aria-hidden="true">${zh}</span><span class="sr">${ko}</span></a>`).join('')}</nav></section>`;
+      <nav class="words" aria-label="메뉴">${NAV.map(([h, ko, zh], i) => `<a href="#/${h}"><span class="no" aria-hidden="true">(${'一二三四五六七八'[i]})</span><span class="zh" lang="zh-Hant" aria-hidden="true">${zh}</span><span class="sr">${ko}</span></a>`).join('')}</nav></section>`;
   },
   log() {
     const cats = [...new Set(posts.map((p) => p.category).filter(Boolean))];
@@ -117,6 +121,14 @@ const V = {
       <section class="bn" aria-labelledby="bn-fr"><div class="bn-h"><h2 id="bn-fr"><span class="bn-k" lang="zh-Hant" aria-hidden="true">街坊</span><span class="sr">걸어 둔 배너</span></h2><span class="bn-m">${n}</span></div>
         ${n ? `<ol class="links">${site.banners.map((b, i) => `<li><p class="bn-cap"><span class="bn-no" lang="zh-Hant" aria-hidden="true">(${cn(i + 1)})</span>${b.title ? `<span class="bn-nm">${esc(b.title)}</span>` : ''}</p><a href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener noreferrer"${b.title && b.image ? '' : ` aria-label="${esc(b.title || b.url)}"`}>${b.image ? `<img src="${esc(b.image)}" alt="${esc(b.title)}">` : `<span>${esc(b.title)}</span>`}</a></li>`).join('')}</ol>` : `<ol class="links empty" aria-hidden="true">${[1, 2, 3].map((i) => `<li><span class="bn-no" lang="zh-Hant">(${cn(i)})</span><span class="bn-slot" lang="zh-Hant">空位</span></li>`).join('')}</ol><p class="none">아직 걸어 둔 배너가 없어요.</p>`}</section></div></section>`;
   },
+  // 畫廊: 그림 목록(site.json gallery). 줄마다 같은 높이(--r = 가로/세로), 누르면 크게(assets/js/gallery.js)
+  gallery() {
+    const g = gallery();
+    return `<section class="page gallery">${rail('gallery')}<div class="col"><h1 tabindex="-1" lang="zh-Hant">${zh('gallery')}</h1>
+      <section class="bn" aria-labelledby="gl-all"><div class="bn-h"><h2 id="gl-all"><span class="bn-k" lang="zh-Hant" aria-hidden="true">收藏</span><span class="sr">그림</span></h2><span class="bn-m">${g.length}</span></div>
+        ${g.length ? `<ul class="gal">${g.map((x, i) => `<li${x.w && x.h ? ` style="--r:${(x.w / x.h).toFixed(4)}"` : ''}><button type="button" data-gal="${i}" aria-label="${esc(x.title || `${i + 1}번 그림`)} 크게 보기"><img src="${esc(x.image)}" alt="" loading="lazy" decoding="async"${x.w && x.h ? ` width="${+x.w}" height="${+x.h}"` : ''}></button></li>`).join('')}</ul>
+        <dialog class="gv" aria-label="그림 크게 보기"><img alt=""><button type="button" class="gv-x" aria-label="닫기" autofocus><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${g.length > 1 ? `<button type="button" class="gv-p" aria-label="이전 그림"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><button type="button" class="gv-n" aria-label="다음 그림"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>` : ''}<p class="gv-c" aria-live="polite"></p></dialog>` : '<p class="none">아직 걸어 둔 그림이 없어요.</p>'}</section></div></section>`;
+  },
   bottle() {
     const w = words().bottle || {};
     return `<section class="page bottle">${rail('bottle')}<div class="col"><h1 tabindex="-1" lang="zh-Hant">${zh('bottle')}</h1>
@@ -128,7 +140,7 @@ const V = {
           <label>편지<textarea name="body" maxlength="600" rows="6" required></textarea></label>
           <div class="lt-row"><label class="seal"><input type="checkbox" name="secret"><span><b lang="zh-Hant-HK" aria-hidden="true">${esc(w.seal || '')}</b><span class="sr">봉인하기</span><small>주인만 열어 볼 수 있어요</small></span></label><button type="submit" class="lt-go" aria-label="병에 넣어 던지기"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div>
           <p class="lt-msg" role="status" aria-live="polite"></p></form></section>
-      <dialog class="found" aria-labelledby="fd-n"><p class="fd-k" lang="zh-Hant-HK" aria-hidden="true">${esc(w.found || '')}</p><h2 class="fd-n" id="fd-n"></h2><p class="fd-d"></p><div class="fd-b"></div><form method="dialog"><button class="lt-go">다시 띄우기</button></form></dialog>
+      <dialog class="found" aria-labelledby="fd-n"><form method="dialog" class="fd-x"><button class="lt-go" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form><p class="fd-k" lang="zh-Hant-HK" aria-hidden="true">${esc(w.found || '')}</p><h2 class="fd-n" id="fd-n"></h2><p class="fd-d"></p><div class="fd-b"></div></dialog>
     </div></section>`;
   },
   lost: () => `<section class="page lost">${rail('')}<div class="col"><h1 tabindex="-1">없는 글이에요</h1><p>지워졌거나 주소가 바뀌었어요.</p><a class="more" href="#/log">로그 목록으로</a></div></section>`,
@@ -233,12 +245,14 @@ setInterval(() => { if (document.hidden || calm.matches) return; $$('a:hover .ch
 const drawBanner = (c) => import('./banner.js').then((m) => m.drawBanner(c, { name: site.name, photo: (site.myBanner || {}).photo }));
 function paintMyBanner() { $$('canvas.mybanner').forEach((c) => drawBanner(c)); }
 
+const gallery = () => (Array.isArray(site.gallery) ? site.gallery : []).filter((x) => x && x.image);
+
 /* ── 이동 ─────────────────────────────── */
 function parse() {
   const [a, b] = location.hash.replace(/^#\/?/, '').split('/');
   if (!a) return { name: 'home' };
   if (a === 'log' && b) return { name: 'post', slug: decodeURIComponent(b) };
-  return ['log', 'about', 'banner', 'bottle'].includes(a) ? { name: a } : { name: 'lost' };
+  return ['log', 'about', 'gallery', 'banner', 'bottle'].includes(a) ? { name: a } : { name: 'lost' };
 }
 async function render(moved) {
   G.unBottle?.(); G.unBottle = null;
@@ -248,6 +262,7 @@ async function render(moved) {
   if (route.name === 'log') drawIndex(); else paintChips();
   hangShots(); stockWater(); veil();
   if (route.name === 'banner') paintMyBanner();
+  if (route.name === 'gallery') { const host = view.firstElementChild; import('./gallery.js').then((m) => { if (host.isConnected) m.mountGallery(host, gallery()); }); }
   if (route.name === 'bottle') { const host = view.firstElementChild; import('./bottle.js').then((m) => { if (host.isConnected) G.unBottle = m.mountBottle(host, site.guestbook || {}, words().bottle || {}); }); }
   if (route.name === 'about') { fitName(); fillStory(); dday(); }
   const h = $('h1', view), p = posts.find((x) => x.slug === route.slug);
@@ -404,6 +419,7 @@ setInk(COLORS[theme()].fish);
 water = new Water($('#water'), $('#fish'), $('#rain'), COLORS[theme()]); water.night = theme() === 'night';
 $('.daynight').setAttribute('aria-label', theme() === 'night' ? '낮으로 바꾸기' : '밤으로 바꾸기');
 createPlayer($('#player'), site.tracks);
+createRain($('.rain'));
 sheet = createSheet({ 7: { src: 'content/profile-7.html', label: '7 프로필' }, clover: { src: 'content/profile-clover.html', label: 'Clover 프로필' } });
 const notes = createNotes($('#notes'));
 route = parse(); lastW = innerWidth;
