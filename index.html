@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' https://www.youtube.com https://s.ytimg.com; object-src 'none'; base-uri 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>金魚街</title>
+<meta name="description" content="비 오는 금붕어 거리">
+<meta name="theme-color" content="#dfe1e1">
+<meta property="og:title" content="金魚街">
+<meta property="og:description" content="비 오는 금붕어 거리">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sevenloves.me/">
+<meta property="og:image" content="https://sevenloves.me/assets/img/share.png">
+<link rel="canonical" href="https://sevenloves.me/">
+<link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="assets/img/icon-180.png">
+<link rel="apple-touch-icon" href="assets/img/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=Noto+Serif+KR:wght@600;900&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/term.css">
+</head>
+<body data-view="home">
+<a class="skip" href="#view">본문으로 건너뛰기</a>
+
+<div class="scene" aria-hidden="true" lang="zh-Hant">
+  <b class="k1">金</b><b class="k2">魚</b>
+  <canvas id="water"></canvas>
+  <canvas id="street"></canvas>
+  <canvas id="rain"></canvas>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="worn" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="8" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 6.4" result="g"/><feComposite in="d" in2="g" operator="in"/></filter></svg>
+
+<main id="view" tabindex="-1"></main>
+<canvas id="fish" aria-hidden="true"></canvas>
+
+<section class="player" id="player" aria-label="노래"></section>
+<div class="notes" id="notes"></div>
+
+<noscript><p style="position:fixed;inset:40% 20px auto;text-align:center">이 홈은 자바스크립트를 켜야 보여요.</p></noscript>
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
