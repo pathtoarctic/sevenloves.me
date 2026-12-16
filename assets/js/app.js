@@ -1,13 +1,16 @@
 import { $, $$, esc, dots, store, safeUrl, renderPost } from './util.js';
 import { plan, paintStreet, clamp } from './street.js';
-import { portrait, FISH } from './fish.js';
+import { portrait, FISH, setInk } from './fish.js';
 import { Water } from './water.js';
 import { createShot, SHOT_PAD } from './shot.js';
 import { createPlayer } from './player.js';
 import { createNotes, STAR } from './notes.js';
 import { createSheet } from './sheet.js';
 
-const COLORS = { fish: '#0b0c0d', dot: '#5c6366' };
+// 금붕어와 물 점의 색: 밤에는 밝은 점으로(낮·밤은 assets/js/theme.js가 그리기 전에 정한다)
+const COLORS = { day: { fish: '#0b0c0d', dot: '#5c6366' }, night: { fish: '#dcdfde', dot: '#6f777a' } };
+const theme = () => (document.documentElement.dataset.theme === 'night' ? 'night' : 'day');
+const STREET_NIGHT = '#e3e6e5'; // 밤의 건물과 전봇대: 하얗게
 // 금붕어 무늬: 색은 하나이고, 밝은 자리는 점을 작게 찍어 나타낸다
 const COATS = { ink: 0, cap: 1, spot: 2, back: 3 };
 const view = $('#view'), street = $('#street');
@@ -29,7 +32,7 @@ const words = () => site.words || {};
 // 홍콩 글꼴은 쉼표와 마침표를 칸 가운데에 찍는다. 그 두 글자만 왼쪽 아래에 찍는 글꼴에서 가져온다
 const FACES = [['Noto Serif HK', 900], ['Noto Serif HK', 500], ['Noto Sans HK', 300], ['Noto Sans HK', 400], ['Noto Sans HK', 700], ['Noto Sans HK', 900], ['Noto Serif SC', 500, '，。、'], ['Noto Sans SC', 300, '，。、'], ['Noto Sans SC', 400, '，。、'], ['Noto Sans SC', 700, '，。、']];
 function handFonts() {
-  const t = encodeURIComponent([...new Set(JSON.stringify(words()) + site.name + NAV.map((n) => n[2]).join('') + '（）(一二三四五六七八九十〇)百千零第日＊*，。？本舖街坊空位旺角通菜電燈柱·')].filter((c) => !/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(c)).join(''));
+  const t = encodeURIComponent([...new Set(JSON.stringify(words()) + site.name + NAV.map((n) => n[2]).join('') + '（）(一二三四五六七八九十〇)百千零第日＊*，。？本舖街坊空位旺角通菜電燈柱·夜晝')].filter((c) => !/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(c)).join(''));
   const nm = encodeURIComponent([...new Set((site.about?.name || '') + 'Lucky Strike')].join(''));
   const s = document.createElement('link'); s.rel = 'stylesheet'; s.href = `https://fonts.googleapis.com/css2?family=Great+Vibes&text=${nm}&display=swap`; document.head.append(s);
   for (const [f, w, only] of FACES) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${f.replace(/ /g, '+')}:wght@${w}&text=${only ? encodeURIComponent(only) : t}&display=swap`; document.head.append(l); }
@@ -154,8 +157,8 @@ function measure() {
 let drawn = '';
 function drawStreet() {
   const show = G.home || G.wide; document.body.classList.toggle('plain', !show);
-  const key = [G.W, G.H, G.home, show].join(); if (drawn === key) return; drawn = key;
-  if (show) paintStreet(street, G.P, window.devicePixelRatio || 1);
+  const key = [G.W, G.H, G.home, show, theme()].join(); if (drawn === key) return; drawn = key;
+  if (show) paintStreet(street, G.P, window.devicePixelRatio || 1, theme() === 'night' ? STREET_NIGHT : null);
 }
 
 /* 사진 두 장: 왼쪽 위와 오른쪽 아래 */
@@ -213,6 +216,17 @@ function paintChip(c, f) {
   const d = Math.min(devicePixelRatio || 1, 2), w = Math.round((c.clientWidth || 74) * d), h = Math.round((w * FISH.h) / FISH.w); if (c.width !== w) { c.width = w; c.height = h; }
   const x = c.getContext('2d'); x.clearRect(0, 0, w, h); portrait(x, f, { x: w / 2, y: h * 0.49, size: w * 0.93, coat: COATS[c.dataset.coat], dpr: d });
 }
+/* ── 낮·밤 ─────────────────────────────── */
+// 보는 사람이 고르면 이 브라우저가 기억한다. 고른 적이 없으면 기기 설정이 바뀔 때 따라간다
+function setTheme(t, save) {
+  if (save) store.set('gf-theme', t);
+  const night = t === 'night'; document.documentElement.dataset.theme = t;
+  $('meta[name="theme-color"]')?.setAttribute('content', night ? '#1b1e20' : '#dfe1e1');
+  $('.daynight')?.setAttribute('aria-label', night ? '낮으로 바꾸기' : '밤으로 바꾸기');
+  setInk(COLORS[t].fish); water?.setColors(COLORS[t], night); veil(); paintChips(); drawStreet();
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', (e) => { if (!store.get('gf-theme', '')) setTheme(e.matches ? 'night' : 'day', false); });
+
 function paintChips() { $$('.chip').forEach((c, i) => paintChip(c, (c.f = (i * 7) % 20))); }
 setInterval(() => { if (document.hidden || calm.matches) return; $$('a:hover .chip,a:focus-visible .chip,.chip.big').forEach((c) => paintChip(c, (c.f = ((c.f || 0) + 0.5) % 20))); }, 50);
 // 내 배너 그림은 배너 화면에서만 불러온다(assets/js/banner.js)
@@ -345,6 +359,7 @@ document.addEventListener('pointerleave', () => $$('.print.aim').forEach((x) => 
 /* ── 듣기 ─────────────────────────────── */
 document.addEventListener('click', (e) => {
   const t = e.target;
+  if (t.closest('.daynight')) { setTheme(theme() === 'night' ? 'day' : 'night', true); return; }
   const see = t.closest('.see'); if (see) { sheet.open(see.dataset.who); return; }
   if (t.closest('.beacon')) { notes.terminal(); return; }
   const cd = t.closest('.poster .card'); if (cd) { flip(cd); return; }
@@ -385,7 +400,9 @@ try {
 }
 posts.sort((a, b) => (b.date + b.slug).localeCompare(a.date + a.slug));
 handFonts();
-water = new Water($('#water'), $('#fish'), $('#rain'), COLORS);
+setInk(COLORS[theme()].fish);
+water = new Water($('#water'), $('#fish'), $('#rain'), COLORS[theme()]); water.night = theme() === 'night';
+$('.daynight').setAttribute('aria-label', theme() === 'night' ? '낮으로 바꾸기' : '밤으로 바꾸기');
 createPlayer($('#player'), site.tracks);
 sheet = createSheet({ 7: { src: 'content/profile-7.html', label: '7 프로필' }, clover: { src: 'content/profile-clover.html', label: 'Clover 프로필' } });
 const notes = createNotes($('#notes'));

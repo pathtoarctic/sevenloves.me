@@ -51,9 +51,10 @@ function flatFish(i, color = '#0b0c0d', scale = 3) {
 
 /* 멈춰 있는 그림: 글 목록, 소개, 배너. i는 헤엄치는 순서 */
 const grain = (size, dpr) => Math.max(size * CELL, 3.2 * dpr); // 작은 금붕어는 점이 뭉치지 않게
-const INK = '#0b0c0d';
+let INK = '#0b0c0d'; // 밤에는 밝은 점으로 찍는다
+export const setInk = (c) => { INK = c; };
 export function portrait(c, i, { x, y, size, coat = 0, dpr = 1 }) {
-  const a = (i / FRAMES) * TAU, s = shoot({ size, coat, cell: grain(size, dpr), yaw: -0.3 + Math.sin(a) * 0.2, beat: a });
+  const a = (i / FRAMES) * TAU, s = shoot({ size, coat, cell: grain(size, dpr), yaw: -0.3 + Math.sin(a) * 0.2, beat: a, ink: INK });
   if (s) c.drawImage(s.canvas, 0, 0, s.px, s.px, x - s.px / 2, y - s.px / 2, s.px, s.px);
   else c.drawImage(flatFish(i, INK), x - size / 2, y - (size * RATIO) / 2, size, size * RATIO);
 }
@@ -185,7 +186,7 @@ export class Fish {
 
   draw(c, dpr) {
     const S = this.size * this.near, at = (v) => Math.round(v * dpr) / dpr;
-    const s = shoot({ size: S * dpr, coat: this.coat, cell: grain(this.size * dpr, dpr), yaw: -this.turn, view: 0.07 + Math.sin(this.clock * 0.43 + this.seed * 3) * 0.05, nose: this.nose, bank: this.bank, bend: this.flex, beat: this.phase, sway: (0.42 + 0.38 * Math.min(1.1, this.kick)) * this.face() });
+    const s = shoot({ ink: INK, size: S * dpr, coat: this.coat, cell: grain(this.size * dpr, dpr), yaw: -this.turn, view: 0.07 + Math.sin(this.clock * 0.43 + this.seed * 3) * 0.05, nose: this.nose, bank: this.bank, bend: this.flex, beat: this.phase, sway: (0.42 + 0.38 * Math.min(1.1, this.kick)) * this.face() });
     if (s) { const w = s.px / dpr; c.drawImage(s.canvas, 0, 0, s.px, s.px, at(this.x - w / 2), at(this.y - w / 2), w, w); return; }
     const k = Math.cos(this.turn), face = Math.abs(k) < 0.14 ? this.side * 0.14 : k;
     c.save(); c.translate(this.x, this.y); c.rotate(-this.nose * this.side); c.scale(face, 1);

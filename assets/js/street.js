@@ -99,7 +99,8 @@ function poleWires(c, P, r) {
   else hang(p(186, 6), [p(len)[0] - H * (W >= 1280 ? 0.16 : 0.03), H + 12], H * 0.03, 3);
 }
 
-export function paintStreet(canvas, P, dpr) {
+// tone: 다 그린 뒤 이 색으로 칠한다(밤에는 하얀 건물과 전봇대). 창문은 뚫려 있어 어두운 하늘이 비친다
+export function paintStreet(canvas, P, dpr, tone = null) {
   const q = Math.min(dpr, 1.5), w = Math.round(P.W * q), h = Math.round(P.H * q), { s, rx, lx } = P;
   canvas.width = w; canvas.height = h;
   const c = canvas.getContext('2d', { willReadFrequently: true }), r = rng(260);
@@ -178,4 +179,5 @@ export function paintStreet(canvas, P, dpr) {
     line([[240, 1106], [226, 1146], [214, 1184]], lx, 8); line([[254, 1114], [246, 1150], [236, 1192]], lx, 7);
     line([[204, 770], [176, 900], [166, 960], [172, 1010]], lx, 2);
   }
+  if (tone) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = tone; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; }
 }

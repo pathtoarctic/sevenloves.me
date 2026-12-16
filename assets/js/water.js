@@ -59,6 +59,13 @@ export class Water {
     this.rip = new Float32Array(80); this.gl = gl;
   }
 
+  // 낮·밤: 점 색과 물고기 색을 바꾼다(비와 선택 영역은 그릴 때마다 this.night를 본다)
+  setColors(colors, night) {
+    this.colors = colors; this.night = night;
+    if (this.gl) { this.gl.uniform3fv(this.u.uDot, [1, 3, 5].map((i) => parseInt(colors.dot.slice(i, i + 2), 16) / 255)); }
+
+  }
+
   resize(w, h) {
     this.w = w; this.h = h; this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     for (const c of [this.canvas, this.pond, this.rain, this.lines]) { c.width = Math.round(w * this.dpr); c.height = Math.round(h * this.dpr); }
@@ -143,14 +150,15 @@ export class Water {
       // 이름표는 물고기가 비는 쪽 모서리에
       if (b.label) { const right = f.side * b.ax > 0; l.textAlign = right ? 'right' : 'left'; l.fillText(b.label, right ? x + bw - 6 : x + 6, b.low ? y + bh - 16 : y + 6); }
     }
-    for (const mode of ['destination-over', 'difference']) { c.globalCompositeOperation = mode; c.drawImage(this.lines, 0, 0, w, h); }
+    // 밤에는 바탕이 어두워 흰 선을 그대로 얹고, 밝은 점 위에서만 뒤집혀 어둡게 보인다
+    for (const mode of this.night ? ['difference'] : ['destination-over', 'difference']) { c.globalCompositeOperation = mode; c.drawImage(this.lines, 0, 0, w, h); }
     c.globalCompositeOperation = 'source-over';
 
     // 비: 위쪽 소실점에서 이쪽으로 떨어진다
     const r = this.rctx; r.setTransform(dpr, 0, 0, dpr, 0, 0); r.clearRect(0, 0, w, h); r.lineCap = 'round'; r.lineWidth = 1;
     const vx = w * 0.42, vy = -h * 1.1;
     for (const dark of [true, false]) {
-      r.strokeStyle = dark ? 'rgba(16,18,20,.26)' : 'rgba(225,228,229,.34)'; r.beginPath();
+      r.strokeStyle = dark !== !!this.night ? 'rgba(16,18,20,.26)' : this.night ? 'rgba(200,206,208,.24)' : 'rgba(225,228,229,.34)'; r.beginPath();
       for (const d of this.drops) {
         if (d.x < this.edge(d.y) !== dark) continue;
         const t = d.t * d.t, a = 0.5 + t * 0.5, b = Math.max(0.5, a - 0.022 - t * 0.02);

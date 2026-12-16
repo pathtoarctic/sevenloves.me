@@ -577,3 +577,38 @@ html:has(.sheet[open]){overflow:hidden}
   .btl{width:calc(16cqw*var(--s))}
 }
 @media (prefers-reduced-motion:reduce){.btl canvas{animation:none}.btl.drift{transition:none}.btl.sink canvas{animation:none;opacity:0}}
+
+/* ── 밤: 음악 막대 옆 夜를 누르면 켜고 끈다. 처음엔 기기 설정(어두운 화면)을 따르고, 고르면 그 브라우저가 기억한다 ──
+   하늘·글자·선을 뒤집고, 건물과 전봇대는 하얗게(그 위 메뉴와 십자는 어둡게). 메시지 창, 단말기, 프로필 창, 포스터, 바다 그림은 제 색 그대로 두고 밝은 그림만 조금 어둡게 */
+[data-theme=night]{color-scheme:dark;--sky:#1b1e20;--sky2:#121416;--kanji:#2a2e31;--ink:#dcdfde;--text:#c6cbcb;--mid:#899093;--line:#3f4548;--edge:#3f4548;--pale:#121416;--dim:#6a7174;--code:#2a2e31}
+[data-theme=night] :is(.notes,.term,.sheet,.poster,.sea){color-scheme:light;--sky:#dfe1e1;--sky2:#cdd1d2;--kanji:#bcc2c4;--ink:#0b0c0d;--text:#1b1d1e;--mid:#555b5d;--line:#9aa1a3;--edge:#c9cdcd;--pale:#eceeed;--dim:#9a9fa0}
+/* 하얀 건물 위 십자: 먹색 */
+[data-theme=night] .beacon svg{fill:#0b0c0d;filter:drop-shadow(0 0 2px rgba(11,12,13,.45)) drop-shadow(0 0 9px rgba(11,12,13,.3))}
+[data-theme=night] .beacon:hover svg,[data-theme=night] .beacon:focus-visible svg{filter:drop-shadow(0 0 3px rgba(11,12,13,.6)) drop-shadow(0 0 14px rgba(11,12,13,.45))}
+[data-theme=night] .para{color:#a3a9aa}
+[data-theme=night] .drift{color:#666e71}
+[data-theme=night] body:not([data-view="home"]) .player{background:rgba(23,26,28,.94)}
+[data-theme=night] .player input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--ink) calc(var(--v)*100%),#495053 0)}
+[data-theme=night] .player input::-moz-range-track{background:linear-gradient(90deg,var(--ink) calc(var(--v)*100%),#495053 0)}
+[data-theme=night] .p-menu{background:#1f2325}
+[data-theme=night] .meta .ls button:hover{background:rgba(255,255,255,.07)}
+[data-theme=night] .letter input[type=text],[data-theme=night] .letter textarea{background:rgba(255,255,255,.05)}
+[data-theme=night] .lt-go:hover{background:#b3b8b8}
+[data-theme=night] .found{background:#1b1e20}
+[data-theme=night] .found::backdrop,[data-theme=night] .sheet::backdrop{background:rgba(0,0,0,.7)}
+[data-theme=night] :is(.shot,.bn-big>*,.links img){filter:brightness(.84)}
+[data-theme=night] :is(.poster,.sea){filter:brightness(.8)}
+
+/* 낮·밤 단추: 음악 막대 바로 오른쪽(노래가 없으면 그 자리). 칸 없이 글자만 */
+.daynight{position:fixed;left:264px;bottom:20px;z-index:10;display:grid;place-items:center;width:32px;height:32px;color:var(--ink);font:900 25px/1 var(--hk);transition:color .15s}
+.daynight::before{content:"";position:absolute;inset:-6px -4px}
+.daynight::after{content:"夜"}[data-theme=night] .daynight::after{content:"晝"} /* 누르면 갈 쪽: 낮에는 夜, 밤에는 晝 */
+.daynight:hover{color:var(--mid)}
+.daynight:active{translate:0 1px}
+body[data-view="home"] .daynight{left:calc(var(--k)*630px + 12px);bottom:calc(var(--k)*30px)}
+.no-player .daynight,.no-player[data-view="home"] .daynight{left:20px}
+@media (max-width:899.98px){
+  .daynight{width:36px;height:36px;bottom:calc(16px + env(safe-area-inset-bottom));left:calc(12px + min(260px,calc(100vw - 24px)) + 8px)}
+  body[data-view="home"] .daynight{left:calc(var(--k)*18px + min(250px,60vw) + 8px);bottom:calc(16px + env(safe-area-inset-bottom))}
+  .no-player .daynight,.no-player[data-view="home"] .daynight{left:12px}
+}
