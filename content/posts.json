@@ -1,5 +1,23 @@
 [
-  {"slug":"20261215-1","title":"로그 쓰는 법","date":"2026-12-15","category":"안내","tags":["글쓰기","관리"],"mode":"write"},
-  {"slug":"20261214-1","title":"HTML 로그 붙여 넣기","date":"2026-12-14","category":"안내","tags":["HTML"],"mode":"html"},
-  {"slug":"20261213-1","title":"본문에 쓸 수 있는 모양들","date":"2026-12-13","category":"안내","tags":["글쓰기"],"mode":"write"}
+  {
+    "slug": "20261215-1",
+    "title": "로그 쓰는 법",
+    "date": "2026-12-15",
+    "category": "안내",
+    "tags": [
+      "글쓰기",
+      "관리"
+    ],
+    "mode": "write"
+  },
+  {
+    "slug": "20261213-1",
+    "title": "본문에 쓸 수 있는 모양들",
+    "date": "2026-12-13",
+    "category": "안내",
+    "tags": [
+      "글쓰기"
+    ],
+    "mode": "write"
+  }
 ]
