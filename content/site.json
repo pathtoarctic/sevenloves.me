@@ -6,20 +6,7 @@
     "since": "2026-08-16"
   },
   "banners": [],
-  "gallery": [
-    {
-      "image": "media/img/mxqpv5fr.webp",
-      "title": "",
-      "w": 1664,
-      "h": 1216
-    },
-    {
-      "image": "media/img/mxqpvq5r.webp",
-      "title": "",
-      "w": 1216,
-      "h": 1408
-    }
-  ],
+  "gallery": [],
   "myBanner": {
     "image": "media/banner/banner.gif",
     "url": "",
