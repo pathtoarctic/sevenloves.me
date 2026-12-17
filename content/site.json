@@ -6,7 +6,14 @@
     "since": "2026-08-16"
   },
   "banners": [],
-  "gallery": [],
+  "gallery": [
+    {
+      "image": "media/img/mxrdikcl.webp",
+      "title": "통수",
+      "w": 1216,
+      "h": 1408
+    }
+  ],
   "myBanner": {
     "image": "media/banner/banner.gif",
     "url": "",
