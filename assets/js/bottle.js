@@ -2,7 +2,7 @@
 // 바다 그림은 흑백 망점(먹 인쇄). 물은 멈춰 있고 병만 천천히 떠 있다.
 // 글은 Supabase에 쌓인다(supabase/guestbook.sql). 주소와 공개 키가 없으면 던지는 모습만 보여 주고 저장은 하지 않는다.
 import { $, esc, store } from './util.js';
-import { linked, seaToken, seaDrop } from './owner.js';
+import { linked, seaGet, seaToken, seaDrop } from './owner.js';
 
 const TAU = Math.PI * 2, INK = '#0b0c0d', PALE = '#eceeed';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -278,26 +278,26 @@ export function mountBottle(root, cfg, words) {
   // 떠 있는 병 불러오기
   // 깃허브와 이어진 주인 브라우저면(방명록 주인으로 들어와 있을 때) 봉인한 병의 편지도 받아 둔다. 이 화면에만 두고 저장하지 않는다
   let unsealing = null;
-  const unseal = (list) => {
-    if (!linked() || !list.some((b) => b.secret)) return;
-    unsealing = seaToken(api.url, api.key).then((s) => (s ? api.sealed(s.token) : []))
-      .then((rows) => { const m = new Map((rows || []).map((r) => [r.id, r.body])); bottles.forEach((b) => { if (b.secret && m.has(b.id)) b.open = m.get(b.id); }); })
-      .catch((e) => { if (e.message === '401') seaDrop(); }); // Supabase가 받지 않는 로그인은 잊는다
-  };
+  const fetchSealed = () => seaToken(api.url, api.key).then((s) => (s ? api.sealed(s.token) : []))
+    .then((rows) => { const m = new Map((rows || []).map((r) => [r.id, r.body])); bottles.forEach((b) => { if (b.secret && m.has(b.id)) b.open = m.get(b.id); }); })
+    .catch((e) => { if (e.message === '401') seaDrop(); }); // Supabase가 받지 않는 로그인은 잊는다
+  const unseal = (list) => { if (linked() && list.some((b) => b.secret)) unsealing = fetchSealed(); };
   if (api) api.list().then((l) => { const list = Array.isArray(l) ? l : []; show(list); unseal(list); }).catch(() => { show([]); say('바다가 잠잠해요. 병을 불러오지 못했어요.'); });
   else { show([]); say('아직 바다와 이어지지 않았어요. 지금 던진 병은 저장되지 않아요.'); }
 
   // 병 줍기
   lay.addEventListener('click', async (e) => {
     const el = e.target.closest('.btl'); if (!el) return; const b = el._b;
-    if (b.secret && unsealing) await unsealing;
+    // 주인 브라우저: 처음 받은 게 없으면(그 사이 다른 탭에서 주인으로 들어왔을 수도) 한 번 더 받아 본다
+    if (b.secret && typeof b.open !== 'string' && api && linked()) { if (unsealing) await unsealing; if (typeof b.open !== 'string' && seaGet()) await (unsealing = fetchSealed()); }
     const open = !!b.secret && typeof b.open === 'string';
     dlg.classList.toggle('first', !!b.first); dlg.classList.toggle('frost', b.look === 'frost');
     $('.fd-n', dlg).textContent = b.name; $('.fd-n', dlg).hidden = !!b.first; $('.fd-d', dlg).textContent = b.first ? '' : day(b.created_at) + (open ? ' · 봉인한 병' : '');
     const body = $('.fd-b', dlg); body.classList.toggle('sealed', !!b.secret && !open);
     // 처음부터 떠 있던 편지: 원문 한 단락, 그 아래 (번역)
     if (b.first) body.innerHTML = b.lines.map(([o, t]) => `<p class="fd-o" lang="${/[\u3400-\u9fff]/.test(o) ? b.lang : 'en'}">${esc(o)}</p>${t ? `<p class="fd-t">${esc(paren(t))}</p>` : ''}`).join('');
-    else body.textContent = open ? b.open : b.secret ? '봉인된 병이에요. 주인만 열어 볼 수 있어요.' : b.body || '';
+    // 깃허브와 이어진 브라우저인데 주인 로그인이 없으면 여는 방법을 알려 준다(방문자에게는 안 보임)
+    else body.textContent = open ? b.open : b.secret ? (linked() && !seaGet() ? '봉인된 병이에요. 관리 화면 방명록 탭에서 주인 계정으로 한 번 들어오면, 이 브라우저에서는 여기서 바로 열려요.' : '봉인된 병이에요. 주인만 열어 볼 수 있어요.') : b.body || '';
     dlg.showModal(); dlg.scrollTop = 0; dlg._from = el;
   });
   dlg.addEventListener('close', () => dlg._from?.isConnected && dlg._from.focus());
