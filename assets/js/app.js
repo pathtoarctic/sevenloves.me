@@ -385,8 +385,8 @@ document.addEventListener('pointerleave', () => $$('.print.aim').forEach((x) => 
 /* ── 듣기 ─────────────────────────────── */
 // 그림 지키기: 그림 위에서는 오른쪽 단추 메뉴(그림 저장)와 끌어 옮기기를 막는다. 글 본문(그림자 DOM) 속 그림, 크게 보기 창, 첫 화면 그림(캔버스)까지.
 // 바탕의 물·거리·비 캔버스는 빼서 빈 곳의 오른쪽 메뉴는 그대로 둔다.
-// 다른 홈으로 가는 배너처럼 링크가 걸린 그림은 그대로 둔다. 화면을 찍는 것까지 막을 수는 없다
-const onPic = (e) => { const t = e.composedPath?.()[0] || e.target; return t instanceof Element && !t.closest('a[href]') && !!t.closest('img, .gv, .gal, canvas:not(#water, #street, #rain)'); };
+// 배너 화면의 그림(내 배너, 걸어 둔 배너)과 링크가 걸린 그림은 그대로 둬서 저장할 수 있다. 화면을 찍는 것까지 막을 수는 없다
+const onPic = (e) => { const t = e.composedPath?.()[0] || e.target; return t instanceof Element && !t.closest('a[href], .page.banner') && !!t.closest('img, .gv, .gal, canvas:not(#water, #street, #rain)'); };
 document.addEventListener('contextmenu', (e) => { if (onPic(e)) e.preventDefault(); });
 document.addEventListener('dragstart', (e) => { if (onPic(e)) e.preventDefault(); });
 

@@ -683,3 +683,5 @@ body[data-view="home"] .rain{left:calc(var(--k)*630px - 28px);bottom:calc(var(--
 @media (max-width:359.98px){.ls button{min-width:32px}.ls :is([data-ls="0"],[data-fs="0"]){min-width:34px}.rd{gap:0 10px}}
 /* 그림 지키기: 그림을 끌어 옮기거나 길게 눌러 저장하는 메뉴를 막는다(오른쪽 단추 메뉴는 app.js에서) */
 img{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+/* 배너 그림은 가져가도 된다: 길게 눌러 저장, 끌어 옮기기 그대로 */
+.page.banner img{-webkit-user-drag:auto;-webkit-touch-callout:default}
