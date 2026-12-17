@@ -567,15 +567,17 @@ html:has(.sheet[open]){overflow:hidden}
 .fd-b{white-space:pre-wrap;overflow-wrap:anywhere;font:400 16px/1.85 var(--kr)}
 .fd-b.sealed{color:var(--mid)}
 .fd-d:empty{margin-top:12px;padding-bottom:0}
-/* 세븐의 병: 검은 띠, 이름 줄 없음, 원문은 명조, 번역은 그 아래 작게 */
+/* 세븐의 병(린다이위 병도): 검은 띠, 이름 줄 없음, 원문은 명조, 번역은 그 아래 작게. 글씨는 원문 14.5~15px, 번역 12.5px (휴대폰 14~14.5 / 12) */
 .found.first{border-top:6px solid var(--ink)}
 .fd-n[hidden]{display:none}
-.fd-b .fd-o{margin:0;font:500 16px/1.75 "Noto Serif HK",var(--hk);letter-spacing:.005em;white-space:normal}
-.fd-b .fd-o:lang(zh-Hant-HK){font-family:"Noto Serif SC","Noto Serif HK",var(--hk);font-size:17px;letter-spacing:.06em}
-.fd-b .fd-o:lang(zh-Hans){font-family:"Noto Serif SC",var(--hk);font-size:17px;letter-spacing:.04em}
+.fd-b .fd-o{margin:0;font:500 14.5px/1.75 "Noto Serif HK",var(--hk);letter-spacing:.005em;white-space:normal}
+.fd-b .fd-o:lang(zh-Hant-HK){font-family:"Noto Serif SC","Noto Serif HK",var(--hk);font-size:15px;letter-spacing:.06em}
+.fd-b .fd-o:lang(zh-Hans){font-family:"Noto Serif SC",var(--hk);font-size:15px;letter-spacing:.04em}
 .fd-b .fd-o:lang(zh){word-break:normal;line-break:strict} /* 한자 글은 글자 사이에서 줄을 바꾸고, 쉼표·마침표로 줄을 시작하지 않는다 */
 .found.first.frost{border-top:7px double var(--ink)}
-.fd-b .fd-t{margin:5px 0 22px;font:400 14px/1.8 var(--kr);color:var(--mid);white-space:normal}
+.fd-b .fd-t{margin:4px 0 20px;font:400 12.5px/1.75 var(--kr);color:var(--mid);white-space:normal}
+/* 휴대폰에서는 한 단계 더 작게 */
+@media (max-width:600px){.fd-b .fd-o{font-size:14px}.fd-b .fd-o:lang(zh){font-size:14.5px}.fd-b .fd-t{font-size:12px}}
 .fd-b .fd-t:last-child{margin-bottom:0}
 /* 닫기 X: 오른쪽 위에 붙어 긴 편지를 내려 읽어도 따라온다 */
 .found .fd-x{position:sticky;top:0;z-index:1;float:right;height:0}
