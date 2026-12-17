@@ -45,10 +45,21 @@ function handFonts() {
 const DRIFT = [[0, 0], [78, -5], [158, 12], [214, 3], [226, 46], [308, 70], [338, 100], [386, 104], [470, 118], [502, 143], [566, 178], [618, 170], [676, 204], [730, 198]];
 const drift = (s) => [...(s || '')].slice(0, DRIFT.length).map((c, i) => `<i style="--x:${DRIFT[i][0]};--y:${DRIFT[i][1]};--i:${i}">${esc(c)}</i>`).join('');
 
-/* 읽는 사람이 고르는 자간(글자 크기의 %). 이 브라우저에 기억한다 */
+/* 읽는 사람이 고르는 자간(글자 크기의 %)과 글씨 크기. 이 브라우저에 기억한다
+   글씨 크기 기본은 PC 17, 휴대폰(900px 밑) 14. 휴대폰과 PC는 따로 기억한다 */
 const LS = 'gf-ls', lsNow = () => Math.max(-6, Math.min(30, +store.get(LS, 0) || 0));
-const spacer = () => { const v = lsNow(); return `<span class="ls" role="group" aria-label="자간"><span aria-hidden="true">자간</span><button type="button" data-ls="-2" aria-label="자간 좁히기">−</button><button type="button" data-ls="0" aria-label="자간 기본으로, 지금 ${v}">${v > 0 ? '+' + v : v}</button><button type="button" data-ls="2" aria-label="자간 넓히기">+</button></span>`; };
-function spread() { const v = lsNow(), h = $('#body'); if (h) h.style.setProperty('--ls', v ? v / 100 + 'em' : 'normal'); const b = $('.ls [data-ls="0"]'); if (b) { b.textContent = v > 0 ? '+' + v : v; b.setAttribute('aria-label', `자간 기본으로, 지금 ${v}`); } }
+// 글씨 크기는 본문 통째로 키운다(zoom). 글쓰기에서 px로 정한 크기도 같은 비율로 따라 커진다
+const FSS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 24], phone = matchMedia('(max-width: 899.98px)');
+const fsKey = () => (phone.matches ? 'gf-fs-m' : 'gf-fs'), fsBase = () => (phone.matches ? 14 : 17);
+const fsNow = () => { const v = +store.get(fsKey(), fsBase()); return FSS.includes(v) ? v : fsBase(); };
+phone.addEventListener?.('change', () => spread()); // 창 폭이 바뀌어 휴대폰↔PC가 넘어가면 그쪽 크기로
+const spacer = () => { const v = lsNow(), f = fsNow(); return `<span class="rd"><span class="ls" role="group" aria-label="자간"><span aria-hidden="true">자간</span><button type="button" data-ls="-2" aria-label="자간 좁히기">−</button><button type="button" data-ls="0" aria-label="자간 기본으로, 지금 ${v}">${v > 0 ? '+' + v : v}</button><button type="button" data-ls="2" aria-label="자간 넓히기">+</button></span><span class="ls fs" role="group" aria-label="글씨 크기"><span aria-hidden="true">크기</span><button type="button" data-fs="-1" aria-label="글씨 작게">−</button><button type="button" data-fs="0" aria-label="글씨 크기 기본으로, 지금 ${f}">${f}</button><button type="button" data-fs="1" aria-label="글씨 크게">+</button></span></span>`; };
+function spread() {
+  const v = lsNow(), f = fsNow(), h = $('#body');
+  if (h) { h.style.setProperty('--ls', v ? v / 100 + 'em' : 'normal'); h.style.zoom = f === 17 ? '' : String(f / 17); } // 본문 글은 17px로 짜여 있다
+  const b = $('.ls [data-ls="0"]'); if (b) { b.textContent = v > 0 ? '+' + v : v; b.setAttribute('aria-label', `자간 기본으로, 지금 ${v}`); }
+  const s = $('.fs [data-fs="0"]'); if (s) { s.textContent = f; s.setAttribute('aria-label', `글씨 크기 기본으로, 지금 ${f}`); $('.fs [data-fs="-1"]').disabled = f === FSS[0]; $('.fs [data-fs="1"]').disabled = f === FSS.at(-1); }
+}
 
 /* ── 화면들 ───────────────────────────── */
 const V = {
@@ -126,8 +137,8 @@ const V = {
     const g = gallery();
     return `<section class="page gallery">${rail('gallery')}<div class="col"><h1 tabindex="-1" lang="zh-Hant">${zh('gallery')}</h1>
       <section class="bn" aria-labelledby="gl-all"><div class="bn-h"><h2 id="gl-all"><span class="bn-k" lang="zh-Hant" aria-hidden="true">收藏</span><span class="sr">그림</span></h2><span class="bn-m">${g.length}</span></div>
-        ${g.length ? `<ul class="gal">${g.map((x, i) => `<li${x.w && x.h ? ` style="--r:${(x.w / x.h).toFixed(4)}"` : ''}><button type="button" data-gal="${i}" aria-label="${esc(x.title || `${i + 1}번 그림`)} 크게 보기"><img src="${esc(x.image)}" alt="" loading="lazy" decoding="async"${x.w && x.h ? ` width="${+x.w}" height="${+x.h}"` : ''}></button></li>`).join('')}</ul>
-        <dialog class="gv" aria-label="그림 크게 보기"><img alt=""><button type="button" class="gv-x" aria-label="닫기" autofocus><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${g.length > 1 ? `<button type="button" class="gv-p" aria-label="이전 그림"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><button type="button" class="gv-n" aria-label="다음 그림"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>` : ''}<p class="gv-c" aria-live="polite"></p></dialog>` : '<p class="none">아직 걸어 둔 그림이 없어요.</p>'}</section></div></section>`;
+        ${g.length ? `<ul class="gal">${g.map((x, i) => `<li${x.w && x.h ? ` style="--r:${(x.w / x.h).toFixed(4)}"` : ''}><button type="button" data-gal="${i}" aria-label="${esc(x.title || (x.caption || '').split('\n')[0].slice(0, 40) || `${i + 1}번 그림`)} 크게 보기"><img src="${esc(x.image)}" alt="" draggable="false" loading="lazy" decoding="async"${x.w && x.h ? ` width="${+x.w}" height="${+x.h}"` : ''}></button></li>`).join('')}</ul>
+        <dialog class="gv" aria-label="그림 크게 보기"><figure class="gv-f"><img alt="" draggable="false"><figcaption class="gv-t" hidden></figcaption></figure><button type="button" class="gv-x" aria-label="닫기" autofocus><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${g.length > 1 ? `<button type="button" class="gv-p" aria-label="이전 그림"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><button type="button" class="gv-n" aria-label="다음 그림"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>` : ''}<p class="gv-c" aria-live="polite"></p></dialog>` : '<p class="none">아직 걸어 둔 그림이 없어요.</p>'}</section></div></section>`;
   },
   bottle() {
     const w = words().bottle || {};
@@ -372,6 +383,13 @@ document.addEventListener('pointermove', aim, { passive: true });
 document.addEventListener('pointerleave', () => $$('.print.aim').forEach((x) => x.classList.remove('aim')));
 
 /* ── 듣기 ─────────────────────────────── */
+// 그림 지키기: 그림 위에서는 오른쪽 단추 메뉴(그림 저장)와 끌어 옮기기를 막는다. 글 본문(그림자 DOM) 속 그림, 크게 보기 창, 첫 화면 그림(캔버스)까지.
+// 바탕의 물·거리·비 캔버스는 빼서 빈 곳의 오른쪽 메뉴는 그대로 둔다.
+// 다른 홈으로 가는 배너처럼 링크가 걸린 그림은 그대로 둔다. 화면을 찍는 것까지 막을 수는 없다
+const onPic = (e) => { const t = e.composedPath?.()[0] || e.target; return t instanceof Element && !t.closest('a[href]') && !!t.closest('img, .gv, .gal, canvas:not(#water, #street, #rain)'); };
+document.addEventListener('contextmenu', (e) => { if (onPic(e)) e.preventDefault(); });
+document.addEventListener('dragstart', (e) => { if (onPic(e)) e.preventDefault(); });
+
 document.addEventListener('click', (e) => {
   const t = e.target;
   if (t.closest('.daynight')) { setTheme(theme() === 'night' ? 'day' : 'night', true); return; }
@@ -380,6 +398,7 @@ document.addEventListener('click', (e) => {
   const cd = t.closest('.poster .card'); if (cd) { flip(cd); return; }
   const jg = t.closest('.poster .jig'); if (jg) { jg.setAttribute('aria-pressed', jg.getAttribute('aria-pressed') !== 'true'); return; }
   const ls = t.closest('[data-ls]'); if (ls) { const k = +ls.dataset.ls; store.set(LS, k ? Math.max(-6, Math.min(30, lsNow() + k)) : 0); spread(); return; }
+  const fz = t.closest('[data-fs]'); if (fz) { const k = +fz.dataset.fs, i = FSS.indexOf(fsNow()); store.set(fsKey(), k ? FSS[Math.max(0, Math.min(FSS.length - 1, i + k))] : fsBase()); spread(); return; }
   const cat = t.closest('[data-cat]'); if (cat) { filter.cat = cat.dataset.cat; drawIndex(); return; }
   const gc = t.closest('[data-goto-cat]'); if (gc) { filter = { cat: gc.dataset.gotoCat, q: '' }; location.hash = '#/log'; return; }
   const tg = t.closest('[data-tag]'); if (tg) { filter = { cat: '', q: tg.dataset.tag }; location.hash = '#/log'; return; }
