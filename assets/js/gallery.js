@@ -1,11 +1,12 @@
 // 畫廊: 그림은 줄마다 같은 높이로 늘어놓고(자르지 않는다), 누르면 어두운 바탕에 크게 본다.
 // 목록에서는 흑백, 크게 볼 때만 제 색. ←/→ 키, 옆으로 밀기, 양옆 단추로 넘기고 Esc나 바깥을 누르면 닫는다.
-// 그림 목록은 content/site.json의 gallery([{ image, title, w, h }]). title은 화면 읽기에만 쓰고 화면에는 내지 않는다.
+// 그림 목록은 content/site.json의 gallery([{ image, title, caption, w, h }]). title은 화면 읽기에만 쓰고 화면에는 내지 않는다.
+// caption(설명)을 적은 그림은 크게 볼 때 그림 아래에 나온다. 설명만큼 그림 높이를 줄여 둘 다 한 화면에 들어간다.
 import { $ } from './util.js';
 
 export function mountGallery(host, list) {
   const dlg = $('.gv', host); if (!dlg || !list.length) return;
-  const img = $('.gv img', host), cnt = $('.gv-c', host);
+  const img = $('.gv img', host), cnt = $('.gv-c', host), cap = $('.gv-t', host);
   let at = 0, from = null, swiped = false, sx = null;
 
   // 크기가 적혀 있지 않은 그림은 불러온 뒤에 비율을 맞춘다
@@ -18,11 +19,15 @@ export function mountGallery(host, list) {
   function show(i) {
     at = (i + list.length) % list.length; const g = list[at];
     img.src = g.image; img.alt = g.title || ''; cnt.textContent = `${at + 1} / ${list.length}`;
+    const c = String(g.caption || '').trim(); cap.textContent = c; cap.hidden = !c; fit();
     for (const k of [at - 1, at + 1]) new Image().src = list[(k + list.length) % list.length].image; // 옆 그림은 미리 받아 둔다
   }
+  // 설명 높이만큼 그림이 비켜 준다(창 크기가 바뀌어도)
+  function fit() { dlg.style.setProperty('--cap', cap.hidden ? '0px' : cap.offsetHeight + 16 + 'px'); }
+  addEventListener('resize', () => { if (dlg.open) fit(); });
   host.addEventListener('click', (e) => {
     const t = e.target.closest('[data-gal]');
-    if (t) { from = t; show(+t.dataset.gal); dlg.showModal(); return; }
+    if (t) { from = t; dlg.showModal(); show(+t.dataset.gal); return; }
     if (!dlg.open) return;
     if (swiped) { swiped = false; return; } // 밀어 넘긴 끝에 따라오는 누름은 닫기로 치지 않는다
     if (e.target.closest('.gv-p')) show(at - 1);

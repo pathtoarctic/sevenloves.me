@@ -37,6 +37,7 @@ const PROSE = `
 :host{display:block;color:var(--text,#1b1d1e);font:400 17px/1.85 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:var(--ls,normal);word-break:keep-all;overflow-wrap:anywhere}
 *{box-sizing:border-box}
 img,video{max-width:100%;height:auto}
+img{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 iframe{max-width:100%;border:0}
 `;
 const PROSE_WRITE = `
