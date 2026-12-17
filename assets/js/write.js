@@ -1,6 +1,7 @@
 import { $, $$, esc, dots, store, clean, renderPost } from './util.js';
 import { ytId } from './player.js';
 import { Repo } from './github.js';
+import { seaGet, seaSet, seaDrop, seaFrom, seaToken } from './owner.js';
 
 const app = $('#app'), toastEl = $('#toast'), dlg = $('#connect');
 const TABS = { write: '쓰기', posts: '글 목록', about: '소개', gallery: '갤러리', banners: '배너', guest: '방명록', tracks: '노래', messages: '메시지' };
@@ -48,7 +49,7 @@ function openConnect() {
 dlg.addEventListener('click', (e) => {
   const x = e.target.dataset?.x;
   if (x === 'close') dlg.close();
-  if (x === 'unlink') { sess.del(); store.del(LINK); store.del('gf-owner'); repo = null; dlg.close(); drawTop(); toast('연결을 끊었어요. 이 브라우저에서 토큰을 지웠어요.'); }
+  if (x === 'unlink') { sess.del(); store.del(LINK); store.del('gf-owner'); seaDrop(); repo = null; dlg.close(); drawTop(); toast('연결을 끊었어요. 이 브라우저에서 토큰을 지웠어요.'); }
 });
 dlg.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -63,6 +64,7 @@ dlg.addEventListener('submit', async (e) => {
     sess.del(); store.del(LINK);
     if (f.keep) store.set(LINK, info); else sess.set(info);
     store.set('gf-owner', true);
+    { const s = seaGet(); if (s) seaSet(s); } // 방명록 주인으로 이미 들어와 있었다면 이제 이 브라우저에 기억
     dlg.close(); drawTop(); draw(); toast('연결했어요. 이제 글을 올릴 수 있어요.');
   } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = '연결하기'; }
 });
@@ -502,17 +504,19 @@ async function saveMessages() {
   if (await push([{ path: 'content/messages.txt', text: text.endsWith('\n') ? text : text + '\n' }], '메시지 고침', '저장했어요. 1~2분 뒤에 홈에 보여요.')) msgText = text;
 }
 
-/* ── 방명록: 병은 Supabase에 있다. 주인 계정으로 들어오면(이 탭이 열려 있는 동안만) 봉인한 병까지 읽고 지운다 ── */
-const SEA = 'gf-sea';
+/* ── 방명록: 병은 Supabase에 있다. 주인 계정으로 들어오면 봉인한 병까지 읽고 지운다.
+   깃허브와 이어진 브라우저는 들어온 상태를 기억하고 바다에서도 봉인한 병을 연다(owner.js). 아니면 이 탭을 닫으면 잊는다 ── */
 const seaCfg = () => { const g = site.guestbook || {}; return { url: (g.url || '').trim().replace(/\/+$/, ''), key: (g.key || '').trim() }; };
-const seaWho = () => { try { const s = JSON.parse(sessionStorage.getItem(SEA)); return s && s.exp > Date.now() ? s : null; } catch { return null; } };
+const seaWho = () => seaGet();
 const seaDay = (s) => { const d = new Date(s); return isNaN(d) ? '' : `${d.getFullYear()}. ${String(d.getMonth() + 1).padStart(2, '0')}. ${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 async function seaCall(path, o = {}) {
-  const { url, key } = seaCfg(), who = seaWho();
+  const { url, key } = seaCfg();
   if (!/^https:\/\//.test(url) || !key) throw new Error('먼저 프로젝트 주소와 공개 키를 넣고 저장해 주세요.');
+  const was = !o.token && seaWho(), who = was ? await seaToken(url, key) : null;
+  if (was && !who) throw new Error('들어온 지 오래돼서 나가졌어요. 다시 들어와 주세요.');
   let r;
   try { r = await fetch(url + path, { ...o, headers: { apikey: key, Authorization: `Bearer ${o.token || who?.token || key}`, 'Content-Type': 'application/json', ...(o.headers || {}) } }); } catch { throw new Error('Supabase에 닿지 못했어요. 주소와 인터넷 연결을 확인해 주세요.'); }
-  if (r.status === 401 && who) { sessionStorage.removeItem(SEA); throw new Error('들어온 지 오래돼서 나가졌어요. 다시 들어와 주세요.'); }
+  if (r.status === 401 && who) { seaDrop(); throw new Error('들어온 지 오래돼서 나가졌어요. 다시 들어와 주세요.'); }
   if (!r.ok) throw new Error({ 400: '이메일이나 비밀번호가 맞지 않아요.', 401: '공개 키가 맞지 않아요.', 404: '병을 담을 표가 없어요. supabase/guestbook.sql을 돌렸는지 확인해 주세요.' }[r.status] || `Supabase가 오류를 돌려줬어요 (${r.status}).`);
   return r.status === 204 || r.status === 201 ? null : r.json();
 }
@@ -522,14 +526,14 @@ function drawGuest() {
     <div class="set one"><label>프로젝트 주소<input data-g="url" value="${esc(g.url)}" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false"></label><label>공개 키<input data-g="key" value="${esc(g.key)}" placeholder="anon 또는 publishable 키" autocomplete="off" spellcheck="false"></label></div>
     <div class="row end"><button type="button" class="pri" data-save>저장하기</button></div>
     <h2>건진 병</h2>${who ? `<p class="lead">${esc(who.email)} 계정으로 들어와 있어요.</p><div class="row"><button type="button" data-sea="load">다시 불러오기</button><button type="button" data-sea="out">나가기</button></div><ol class="set bottles" id="btls"><li class="none">불러오는 중이에요…</li></ol>`
-      : `<p class="lead">봉인한 병까지 모두 읽고 지우려면 Supabase에서 만든 주인 계정으로 들어와요. 들어온 상태는 이 탭을 닫으면 잊어요.</p><form class="set one" id="seain"><label>이메일<input type="email" name="email" autocomplete="username" required></label><label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label><div class="row end span"><button class="pri">들어가기</button></div></form>`}`;
+      : `<p class="lead">봉인한 병까지 모두 읽고 지우려면 Supabase에서 만든 주인 계정으로 들어와요. 깃허브와 이어진 이 브라우저에서는 들어온 상태를 기억하고, 바다(漂流瓶)에서도 봉인한 병이 열려요. 깃허브와 이어지지 않은 브라우저에서는 이 탭을 닫으면 잊어요.</p><form class="set one" id="seain"><label>이메일<input type="email" name="email" autocomplete="username" required></label><label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label><div class="row end span"><button class="pri">들어가기</button></div></form>`}`;
   if (who) seaLoad();
 }
 async function seaIn(f) {
   const btn = $('button', f); btn.disabled = true;
   try {
     const j = await seaCall('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: f.email.value.trim(), password: f.password.value }) });
-    sessionStorage.setItem(SEA, JSON.stringify({ token: j.access_token, email: j.user?.email || f.email.value.trim(), exp: Date.now() + (j.expires_in || 3600) * 1000 - 60e3 }));
+    seaSet(seaFrom(j, f.email.value.trim()));
     drawGuest();
   } catch (e) { toast(e.message, true); btn.disabled = false; }
 }
@@ -565,7 +569,7 @@ document.addEventListener('click', (e) => {
     const [i, k] = d.move.split('.').map(Number), l = curList();
     [l[i], l[i + k]] = [l[i + k], l[i]]; draw(); $(`[data-move="${i + k}.${k}"]:not(:disabled)`)?.focus();
   } else if (d.sea === 'load') seaLoad();
-  else if (d.sea === 'out') { sessionStorage.removeItem(SEA); drawGuest(); }
+  else if (d.sea === 'out') { seaDrop(); drawGuest(); }
   else if (d.sink) seaSink(d.sink, d.who);
   else if (d.up) upload(d.up, d.accept);
   else if ('save' in d) saveSet();
