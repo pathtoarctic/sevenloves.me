@@ -5,7 +5,18 @@
     "name": "Lucky Strike",
     "since": "2026-08-16"
   },
-  "banners": [],
+  "banners": [
+    {
+      "title": "영원의 형태",
+      "url": "https://tistory1.daumcdn.net/tistory/9134542/skin/images/evig.png",
+      "image": "https://tistory1.daumcdn.net/tistory/9134542/skin/images/evig.png"
+    },
+    {
+      "title": "수취인 불명",
+      "url": "https://blind-letter.tistory.com",
+      "image": "https://tistory1.daumcdn.net/tistory/8911850/skin/images/blindletter.png"
+    }
+  ],
   "gallery": [
     {
       "image": "media/img/mxrdikcl.webp",
