@@ -303,8 +303,10 @@ span.n-sub{margin-top:4px;font-size:13px;line-height:1.6;color:var(--dim)}
 .bn-no{font:900 11px/1 var(--hk);color:var(--mid)}
 .links a{display:grid;place-items:center;width:202px;height:42px;border:1px solid var(--ink);text-decoration:none;font:600 15px/1.2 var(--kr);letter-spacing:-.02em;text-align:center;transition:background .15s,color .15s,translate .15s}
 .links a:hover,.links a:focus-visible{translate:0 -2px;background:var(--ink);color:var(--pale)}
+/* 그림 배너: 테두리 칸 없이 그림만, 자르지 않고 제 비율 그대로(폭만 맞춘다). 5/1은 그림이 오기 전 자리 */
+.links a:has(img){display:block;height:auto;border:0}
 .links a:has(img):hover,.links a:has(img):focus-visible{background:none}
-.links img{width:200px;height:40px;object-fit:contain;filter:grayscale(1) contrast(1.05);transition:filter .2s}
+.links img{display:block;width:100%;height:auto;aspect-ratio:auto 5/1;filter:grayscale(1) contrast(1.05);transition:filter .2s}
 .bn-slot{display:grid;place-items:center;width:202px;height:42px;border:1px dashed var(--line);font:900 12px/1 var(--hk);letter-spacing:.3em;color:var(--line)}
 .links.empty+.none{padding:16px 0 0}
 .links a:hover img,.links a:focus-visible img{filter:none}
@@ -355,7 +357,7 @@ span.n-sub{margin-top:4px;font-size:13px;line-height:1.6;color:var(--dim)}
   .index b{font-size:18px;grid-row:1;grid-column:1}
   .index a>span{display:none}
   .index .chip{width:62px;grid-column:2;grid-row:1/3}
-  .links{grid-template-columns:1fr 1fr;gap:16px 12px}.links a,.links img,.bn-slot{width:100%}.bn-slot{height:auto;aspect-ratio:5/1}.links.empty li:nth-child(3){display:none}.links img{height:auto;aspect-ratio:5/1}
+  .links{grid-template-columns:1fr 1fr;gap:16px 12px}.links a,.bn-slot{width:100%}.bn-slot{height:auto;aspect-ratio:5/1}.links.empty li:nth-child(3){display:none}
 }
 /* 좁거나 낮은 폰: 번호와 긴 글을 덜어 메뉴와 금붕어 자리를 남긴다 */
 @media (max-width:379.98px){.home .no{display:none}}
