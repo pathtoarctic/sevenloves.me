@@ -297,9 +297,11 @@ span.n-sub{margin-top:4px;font-size:13px;line-height:1.6;color:var(--dim)}
 .bn-big>*{display:block;width:100%;height:auto;aspect-ratio:5/1}
 .links{display:grid;grid-template-columns:repeat(auto-fill,202px);justify-content:space-between;gap:20px 16px;margin-top:22px}
 .links li{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0}
-.bn-cap{display:flex;align-items:center;gap:7px;max-width:100%;margin:0}
+.bn-cap{display:flex;align-items:baseline;gap:7px;max-width:100%;margin:0}
 .bn-cap .bn-no{flex:none;white-space:nowrap}
-.bn-nm{min-width:0;overflow:hidden;font:600 12.5px/1.2 var(--kr);letter-spacing:-.01em;color:var(--ink);white-space:nowrap;text-overflow:ellipsis}
+/* 홈 이름은 자르지 않는다: 길면 다음 줄로 넘기고, 같은 줄 배너끼리는 이름 칸 높이를 맞춰 그림 윗선이 나란하다 */
+.bn-nm{min-width:0;font:600 12.5px/1.3 var(--kr);letter-spacing:-.01em;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+@supports (grid-template-rows:subgrid){.links:not(.empty) li{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:7px}.links:not(.empty) .bn-cap{align-self:end}}
 .bn-no{font:900 11px/1 var(--hk);color:var(--mid)}
 .links a{display:grid;place-items:center;width:202px;height:42px;border:1px solid var(--ink);text-decoration:none;font:600 15px/1.2 var(--kr);letter-spacing:-.02em;text-align:center;transition:background .15s,color .15s,translate .15s}
 .links a:hover,.links a:focus-visible{translate:0 -2px;background:var(--ink);color:var(--pale)}
