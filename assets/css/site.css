@@ -659,8 +659,8 @@ body[data-view="home"] .rain{left:calc(var(--k)*630px - 28px);bottom:calc(var(--
 .gv::backdrop{background:transparent}
 .gv-f{display:flex;flex-direction:column;align-items:center;gap:16px;margin:0}
 .gv img{display:block;max-width:calc(100vw - 184px);max-height:calc(100dvh - 112px - var(--cap,0px));width:auto;height:auto;object-fit:contain;user-select:none;-webkit-user-drag:none}
-/* 그림 아래 설명: 글은 왼쪽 정렬, 길면 네 줄쯤에서 안에서 내려 읽는다 */
-.gv-t{max-width:min(640px,calc(100vw - 184px));max-height:7.4em;overflow:auto;margin:0;font:400 14px/1.75 var(--kr);color:#c9cdcf;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;text-align:left}
+/* 그림 아래 설명: 글은 왼쪽 정렬, 스크롤 없이 다 펼친다(화면의 반을 넘으면 gallery.js가 글씨를 줄이고, 그래도 넘칠 때만 안에서 내려 읽는다) */
+.gv-t{max-width:min(640px,calc(100vw - 184px));max-height:calc(62dvh - 112px);overflow:auto;margin:0;font:400 14px/1.75 var(--kr);color:#c9cdcf;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;text-align:left}
 .gv-t[hidden]{display:none}
 .gv button{position:fixed;display:grid;place-items:center;color:#eceeed;transition:background .15s,color .15s}
 .gv-x{top:20px;right:20px;width:44px;height:44px;border:1px solid rgba(236,238,237,.4)}
@@ -674,7 +674,7 @@ body[data-view="home"] .rain{left:calc(var(--k)*630px - 28px);bottom:calc(var(--
 @media (max-width:899.98px){
   .gal{gap:4px;--b:112px}
   .gv img{max-width:calc(100vw - 24px);max-height:calc(100dvh - 150px - var(--cap,0px))}
-  .gv-t{max-width:calc(100vw - 40px);max-height:6em;font-size:13.5px}
+  .gv-t{max-width:calc(100vw - 40px);max-height:calc(62dvh - 150px);font-size:13.5px;line-height:1.7}
   .gv-x{top:12px;right:12px}
   .gv-p,.gv-n{top:auto;bottom:10px;width:56px;height:56px;translate:none}
   .gv-p:active,.gv-n:active{translate:0 1px}

@@ -22,9 +22,15 @@ export function mountGallery(host, list) {
     const c = String(g.caption || '').trim(); cap.textContent = c; cap.hidden = !c; fit();
     for (const k of [at - 1, at + 1]) new Image().src = list[(k + list.length) % list.length].image; // 옆 그림은 미리 받아 둔다
   }
-  // 설명 높이만큼 그림이 비켜 준다(창 크기가 바뀌어도)
-  function fit() { dlg.style.setProperty('--cap', cap.hidden ? '0px' : cap.offsetHeight + 16 + 'px'); }
+  // 설명은 스크롤 없이 한 번에 다 보이게 펼치고, 그 높이만큼 그림이 비켜 준다(창 크기나 글꼴이 바뀌어도).
+  // 화면의 반을 넘을 만큼 길면 글씨를 조금씩 줄이고, 그래도 넘칠 때만 설명 안에서 내려 읽는다
+  function fit() {
+    cap.style.fontSize = '';
+    if (!cap.hidden) for (const s of [13, 12.5, 12]) { if (cap.scrollHeight <= cap.clientHeight + 1) break; cap.style.fontSize = s + 'px'; }
+    dlg.style.setProperty('--cap', cap.hidden ? '0px' : cap.offsetHeight + 16 + 'px');
+  }
   addEventListener('resize', () => { if (dlg.open) fit(); });
+  new ResizeObserver(() => { if (dlg.open) fit(); }).observe(cap);
   host.addEventListener('click', (e) => {
     const t = e.target.closest('[data-gal]');
     if (t) { from = t; dlg.showModal(); show(+t.dataset.gal); return; }
