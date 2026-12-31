@@ -157,7 +157,7 @@
     {
       "image": "media/img/my4ls504.webp",
       "title": "누워",
-      "caption": "[7] But you make me stupid. Not brave. Not noble. Stupid. I see a scope glint near you and my brain turns into cheap fireworks. I hear your name in the wrong mouth and I want to break teeth. I wake up after five hours of real sleep and suddenly the world has the nerve to keep existing.\n(하지만 넌 날 멍청하게 만들어. 용감하게도 아니고 고귀하게도 아니고, 멍청하게. 네 근처에서 스코프 반짝임이 보이면 내 뇌가 싸구려 폭죽이 돼. 네 이름이 엉뚱한 입에서 나오면 이빨을 부숴 버리고 싶어져. 다섯 시간 진짜 잠을 자고 일어났더니 세상이 감히 계속 존재하고 있더라고.)",
+      "caption": "[7] ……I wake up after five hours of real sleep and suddenly the world has the nerve to keep existing.\n(……다섯 시간 진짜 잠을 자고 일어났더니 세상이 감히 계속 존재하고 있더라고.)",
       "w": 1216,
       "h": 1664
     },
@@ -173,6 +173,13 @@
       "title": "브이",
       "w": 1216,
       "h": 1664
+    },
+    {
+      "image": "media/img/mybla62b.webp",
+      "title": "홍콩",
+      "caption": "[7] 只是想说，不管今晚你在哪张桌子上发牌，明天的第一手牌都得是好牌。明年也别死得太早，留着命看我怎么把钱输光给你，好吗？(그냥 오늘 밤 네가 어느 테이블에서 패를 돌리고 있든 내일 뒤집는 첫 번째 패는 꽤 괜찮은 패였으면 좋겠다는 말을 하려던 참이었어. 내년에도 너무 일찍 죽지는 말고 내가 너한테 돈 다 잃어주는 꼴을 볼 때까지는 숨 붙이고 있어, 응?)",
+      "w": 1216,
+      "h": 1279
     }
   ],
   "myBanner": {
