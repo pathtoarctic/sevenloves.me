@@ -34,7 +34,9 @@
     "title": "嫁俾我啦",
     "date": "2026-12-17",
     "category": "OOC",
-    "tags": [],
+    "tags": [
+      "teapot"
+    ],
     "mode": "write"
   }
 ]
