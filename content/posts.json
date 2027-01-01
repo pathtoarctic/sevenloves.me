@@ -24,7 +24,9 @@
     "title": "你有冇諗起過我",
     "date": "2026-12-17",
     "category": "MAIN",
-    "tags": [],
+    "tags": [
+      "teapot"
+    ],
     "mode": "write"
   },
   {
