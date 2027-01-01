@@ -7,6 +7,7 @@ import { createShot, SHOT_PAD } from './shot.js';
 import { createPlayer } from './player.js';
 import { createNotes, STAR } from './notes.js';
 import { createSheet } from './sheet.js';
+import { neighbours } from './neighbours.js';
 
 // 금붕어와 물 점의 색: 밤에는 밝은 점으로(낮·밤은 assets/js/theme.js가 그리기 전에 정한다)
 const COLORS = { day: { fish: '#0b0c0d', dot: '#5c6366' }, night: { fish: '#dcdfde', dot: '#6f777a' } };
@@ -441,6 +442,7 @@ createPlayer($('#player'), site.tracks);
 createRain($('.rain'));
 sheet = createSheet({ 7: { src: 'content/profile-7.html', label: '7 프로필' }, clover: { src: 'content/profile-clover.html', label: 'Clover 프로필' } });
 const notes = createNotes($('#notes'));
+neighbours('lucky', site).then((l) => { if (l === site.banners) return; site.banners = l; if (route.name === 'banner') render(false); });
 route = parse(); lastW = innerWidth;
 await render(false);
 const dress = () => { paintMyBanner(); fitName(); fillStory(); shots.forEach((s) => s.draw()); veil(); };

@@ -6,6 +6,7 @@ export const b64 = (s) => {
   for (let i = 0; i < u.length; i += 0x8000) o += String.fromCharCode(...u.subarray(i, i + 0x8000));
   return btoa(o);
 };
+const WHO = { name: 'sevenloves', email: 'noreply@sevenloves.me' }; // 올린 기록에 남는 이름. 안 적으면 깃허브 계정의 이메일이 그대로 공개된다
 const un64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
 
 export class Repo {
@@ -55,7 +56,7 @@ export class Repo {
       tree.push({ path: f.path, mode: '100644', type: 'blob', sha: blob.sha });
     }
     const t = await this.call('/git/trees', { method: 'POST', body: { base_tree: base.tree.sha, tree } });
-    const c = await this.call('/git/commits', { method: 'POST', body: { message, tree: t.sha, parents: [head] } });
+    const c = await this.call('/git/commits', { method: 'POST', body: { message, tree: t.sha, parents: [head], author: WHO, committer: WHO } });
     await this.call(`/git/refs/heads/${encodeURIComponent(this.branch)}`, { method: 'PATCH', body: { sha: c.sha } });
     return c.sha;
   }

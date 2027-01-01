@@ -421,14 +421,14 @@ async function del(slug) {
 
 /* ── 설정 ── */
 const SETS = {
-  banners: { key: 'banners', h: '배너', add: '배너 더하기', row: () => ({ title: '', url: '', image: '' }), f: [['title', '홈 이름 (번호 옆에 나와요)'], ['url', '주소', 'https://'], ['image', '이미지 (없으면 글자만)', '', 'image/*']] },
+  banners: { key: 'ownBanners', h: '배너', add: '배너 더하기', row: () => ({ title: '', url: '', image: '' }), f: [['title', '홈 이름 (번호 옆에 나와요)'], ['url', '주소', 'https://'], ['image', '이미지 (없으면 글자만)', '', 'image/*']] },
   gallery: { key: 'gallery', h: '갤러리', add: '그림 더하기', row: () => ({ image: '', title: '', caption: '' }), f: [['image', '그림', '', 'image/*'], ['title', '그림 이름 (화면에는 안 나오고 화면 읽기에만 써요)'], ['caption', '설명 (적으면 크게 볼 때 그림 아래에 나와요. 비워 두면 안 나와요)', '', '', 3]] },
   tracks: { key: 'tracks', h: '노래', add: '노래 더하기', row: () => ({ title: '', artist: '', url: '' }), f: [['title', '제목'], ['artist', '가수'], ['url', '유튜브 주소나 음악 파일', 'https://', 'audio/*']] },
 };
 const field = (o, i, [k, t, ph, file, rows]) => rows ? `<label class="wide">${t}<textarea data-i="${i}" data-k="${k}" rows="${rows}" placeholder="${ph || ''}">${esc(o[k])}</textarea></label>` : typeof ph === 'object' ? `<label class="pick">${t}<select data-i="${i}" data-k="${k}">${Object.entries(ph).map(([v, n]) => `<option value="${v}" ${o[k] === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : `<label>${t}<span class="in"><input data-i="${i}" data-k="${k}" value="${esc(o[k])}" placeholder="${ph || ''}" autocomplete="off">${file ? `<button type="button" data-up="${i}.${k}" data-accept="${file}">파일</button>` : ''}</span></label>`;
 function drawSet() {
   const s = SETS[tab], list = site[s.key] ||= [];
-  app.innerHTML = `<h1>${s.h}</h1>
+  app.innerHTML = `<h1>${s.h}</h1>${tab === 'banners' ? '<p class="lead">이웃 배너는 <a href="https://seventhxmas.com/write.html" target="_blank" rel="noopener">인포 편집 페이지</a>에 올리면 모든 홈에 같이 걸려요. 여기에 더한 배너는 이 홈에만 걸려요.</p>' : ''}
     <ol class="set ${tab}">${list.map((o, i) => `<li>${s.f.map((f) => field(o, i, f)).join('')}<div class="row"><button type="button" data-move="${i}.-1" ${i ? '' : 'disabled'}>위로</button><button type="button" data-move="${i}.1" ${i < list.length - 1 ? '' : 'disabled'}>아래로</button><button type="button" data-drop="${i}">빼기</button></div></li>`).join('')}</ol>
     ${tab === 'banners' ? `<section class="mybn"><h2>내 배너</h2><label>배너 이미지 (200×40)<span class="in"><input data-my="image" value="${esc(site.myBanner?.image)}"><button type="button" data-up="my.image" data-accept="image/*">파일</button></span></label></section>` : ''}
     <div class="row end"><button type="button" data-add>${s.add}</button><button type="button" class="pri" data-save>저장하기</button></div>`;
@@ -450,14 +450,14 @@ const curList = () => (tab === 'about' ? site.about.facts : site[SETS[tab].key])
 async function saveSet() {
   if (!repo) { openConnect(); return; }
   if (tab === 'tracks') site.tracks = site.tracks.filter((t) => t.url.trim()).map((t) => ({ ...t, title: t.title.trim() || '제목 없음' }));
-  if (tab === 'banners') site.banners = site.banners.filter((b) => b.title.trim() || b.image);
+  if (tab === 'banners') site.ownBanners = site.ownBanners.filter((b) => b.title.trim() || b.image);
   if (tab === 'gallery') site.gallery = (site.gallery || []).filter((g) => g.image).map((g) => { const o = { ...g }, c = String(o.caption || '').trim(); if (c) o.caption = c; else delete o.caption; return o; });
   const mine = site, used = JSON.stringify(mine);
   const files = Object.entries(pending).filter(([p]) => used.includes(p)).map(([path, base64]) => ({ path, base64 }));
   // 다른 기기에서 고친 다른 항목을 덮지 않도록, 지금 화면의 항목만 바꿔 넣는다
   let latest;
   try { latest = JSON.parse(await repo.read('content/site.json')); } catch (e) { toast(e.message, true); return; }
-  const keys = { about: ['about', 'name', 'nameKo'], gallery: ['gallery'], banners: ['banners', 'myBanner'], guest: ['guestbook'], tracks: ['tracks'] }[tab];
+  const keys = { about: ['about', 'name', 'nameKo'], gallery: ['gallery'], banners: ['ownBanners', 'myBanner'], guest: ['guestbook'], tracks: ['tracks'] }[tab];
   for (const k of keys) latest[k] = mine[k];
   // 소개 탭은 포스터 글 가운데 이 화면에서 고치는 것만 바꿔 넣는다
   if (tab === 'about') { const lp = ((latest.words ||= {}).poster ||= {}), mp = mine.words?.poster || {}; for (const k of ['cols', 'notes', 'fill']) if (mp[k] !== undefined) lp[k] = mp[k]; }
